@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TMEE">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#E755A4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#g)"/>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#fff" opacity=".14"/>
+  <path fill="#fff" d="M6 24h12v3h-4v13h-4V27H6zm14 0h4l4 8 4-8h4v16h-3V29l-4 8h-2l-4-8v11h-3zm19 0h9v3h-6v3h5v3h-5v4h6v3h-9zm12 0h8v3h-5v3h5v3h-5v4h5v3h-8z"/>
+</svg>

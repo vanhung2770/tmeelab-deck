@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TMEElab Studio — Deck Control</title>
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<script src="/qrcode.js"></script>
+<style>
+  :root {
+    --bg: #0a1019;
+    --panel: #121b29;
+    --border: #24334a;
+    --text: #e6eef8;
+    --muted: #8ea1b8;
+    --sky: #38bdf8;
+    --sky-deep: #0ea5e9;
+    --pink: #f472b6;
+    --primary: #0ea5e9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  .brand-bar { height: 3px; background: linear-gradient(90deg, #0ea5e9, #38bdf8, #f472b6); }
+
+  .topbar {
+    background: #0d1522; border-bottom: 1px solid var(--border);
+    padding: 11px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-avatar {
+    width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
+    border: 2px solid #38bdf8; box-shadow: 0 0 12px rgba(244,114,182,.3);
+  }
+  .brand h1 { font-size: 17px; font-weight: 800; color: #f8fafc; letter-spacing: -.01em; }
+  .brand h1 .dot { color: var(--pink); }
+  .brand small { display: block; font-size: 11px; color: #7dd3fc; }
+
+  .nav-pills { display: flex; gap: 6px; background: #0a1019; padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+  .nav-pill {
+    border: none; background: transparent; color: var(--muted);
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: .15s;
+  }
+  .nav-pill.active { background: linear-gradient(135deg, rgba(14,165,233,.25), rgba(244,114,182,.22)); color: #fff; border: 1px solid rgba(56,189,248,.4); }
+  .nav-pill:hover:not(.active) { color: #fff; }
+
+  .status-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill-badge {
+    font-size: 12px; padding: 5px 11px; border-radius: 999px;
+    background: #172131; border: 1px solid #2d3e56; color: var(--muted);
+  }
+  .pill-badge.usb-ok { background: #0d2b1f; border-color: #22c55e; color: #86efac; }
+  .pill-badge.wifi-ok { background: #0b2638; border-color: #38bdf8; color: #7dd3fc; }
+  .pill-badge.tel { background: #161f30; border-color: #334155; color: #cbd5e1; font-family: Consolas, monospace; font-size: 11.5px; }
+
+  .main { flex: 1; padding: 18px 22px; max-width: 1220px; width: 100%; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .studio-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 940px) { .studio-grid { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .card-title { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .cyd-bezel {
+    background: linear-gradient(135deg, #7dd3fc, #bae6fd 55%, #fbcfe8);
+    padding: 12px 12px 10px; border-radius: 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  }
+  .cyd-screen { background: #0d131d; border-radius: 14px; padding: 11px 14px 14px; }
+  .cyd-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: #e0f2fe;
+  }
+  .cyd-header .dot { color: var(--pink); }
+  .cyd-header .tel-mini { font-size: 11px; color: #94a3b8; font-weight: 500; }
+
+  .deck-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+  .tile {
+    aspect-ratio: 1 / 0.94; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+    color: #fff; cursor: grab; user-select: none; position: relative;
+    transition: transform .12s, box-shadow .12s, filter .12s;
+    border: 2px solid transparent; padding: 6px; text-align: center;
+  }
+  .tile:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .tile.selected { border-color: #ffffff; box-shadow: 0 0 0 3px rgba(56,189,248,.45); }
+  .tile.drag-over { border: 2px dashed #38bdf8 !important; transform: scale(1.03); }
+  .tile.toggle-active { background: #b91c1c !important; border-color: #fca5a5; }
+  .tile.empty-slot {
+    background: #131b28 !important; border: 1.5px dashed #2d3f59; color: #64748b; cursor: pointer;
+  }
+  .tile.empty-slot:hover { border-color: #38bdf8; color: #bae6fd; background: #172336 !important; }
+  .tile.empty-slot.selected { border: 2px dashed #38bdf8; color: #bae6fd; box-shadow: 0 0 0 3px rgba(56,189,248,.3); }
+  .tile svg { width: 26px; height: 26px; stroke: #fff; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tile img.tile-img { width: 32px; height: 32px; object-fit: contain; border-radius: 5px; }
+  .tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile-confirm { position: absolute; top: 5px; right: 6px; font-size: 9px; background: rgba(0,0,0,.38); padding: 1px 4px; border-radius: 4px; }
+  .tile-del {
+    position: absolute; top: 4px; left: 5px; width: 18px; height: 18px; border-radius: 50%;
+    border: none; background: rgba(0,0,0,.5); color: #fecaca; font-size: 12px; line-height: 1;
+    cursor: pointer; opacity: 0; transition: .12s; display: grid; place-items: center;
+  }
+  .tile:hover .tile-del { opacity: 1; }
+  .tile-del:hover { background: #dc2626; color: #fff; }
+
+  .cyd-vol { display: flex; align-items: center; gap: 10px; margin: 13px 0 11px; }
+  .cyd-vol input[type=range] { flex: 1; accent-color: #38bdf8; cursor: pointer; }
+  .cyd-vol span { font-size: 12px; color: #cbd5e1; min-width: 38px; text-align: right; }
+
+  .cyd-tabs { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
+  .cyd-tab {
+    min-width: 78px; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    background: #1e2837; color: #dce6f2; border: 1px solid #2f3e54; cursor: pointer;
+  }
+  .cyd-tab.active { background: #bde2ff; color: #0d131d; border-color: #fff; }
+  .cyd-hint { text-align: center; font-size: 11.5px; color: #0f2940; font-weight: 600; margin-top: 8px; }
+
+  .tab-mgr {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap;
+    background: #0e1624; border: 1px solid #22324a; border-radius: 10px; padding: 9px 12px;
+  }
+  .tab-mgr label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tab-mgr input { width: 140px; padding: 5px 9px; font-size: 12.5px; }
+
+  .sync-bar { display: flex; gap: 10px; margin-top: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .sync-status { font-size: 12px; color: #7dd3fc; }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  input[type=text], input[type=password], select {
+    width: 100%; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid #2e4059; background: #0c1320; color: #fff; font-size: 13px;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--sky); }
+
+  .swatches { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .swatch { width: 25px; height: 25px; border-radius: 7px; cursor: pointer; border: 2px solid transparent; transition: .12s; }
+  .swatch.active, .swatch:hover { border-color: #fff; transform: scale(1.08); }
+  .color-input { width: 32px; height: 26px; border: none; background: transparent; cursor: pointer; padding: 0; }
+
+  .custom-img-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #0c1320; border: 1px solid #26364d; border-radius: 10px; padding: 9px 10px; margin-bottom: 8px;
+  }
+  .img-preview-box {
+    width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0;
+    border: 1px solid #334155;
+  }
+  .img-preview-box img { width: 32px; height: 32px; object-fit: contain; }
+
+  .icon-picker {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px;
+    background: #0c1320; padding: 7px; border-radius: 10px; border: 1px solid #26364d;
+  }
+  .icon-opt {
+    aspect-ratio: 1; border-radius: 7px; background: #162133; border: 1.5px solid transparent;
+    display: grid; place-items: center; cursor: pointer; transition: .12s;
+  }
+  .icon-opt:hover { background: #22324d; }
+  .icon-opt.active { background: #0284c7; border-color: #bae6fd; }
+  .icon-opt svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .app-search-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cbd5e1; cursor: pointer; }
+  .check-row input { width: 16px; height: 16px; accent-color: #38bdf8; }
+
+  .btn {
+    border: none; border-radius: 9px; padding: 9px 14px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; color: #fff; background: var(--primary); transition: .15s;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.sm { padding: 6px 10px; font-size: 12px; }
+  .btn.success { background: #16a34a; }
+  .btn.sec { background: #223045; border: 1px solid #354965; }
+  .btn.warn { background: #b45309; }
+  .btn.danger { background: #991b1b; border: 1px solid #dc2626; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .empty-inspector {
+    text-align: center; padding: 48px 20px; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+
+  .steps-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .step-item { background: #0e1624; border: 1px solid #22324a; border-radius: 11px; padding: 13px; }
+  .step-num { display: inline-block; background: linear-gradient(135deg, #0ea5e9, #ec4899); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-bottom: 6px; }
+  .step-item p { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
+
+  .logs {
+    background: #090e16; border: 1px solid #1e2d42; border-radius: 10px;
+    padding: 12px; height: 210px; overflow-y: auto;
+    font-family: Consolas, monospace; font-size: 12px; color: #94a3b8; line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+
+<div class="brand-bar"></div>
+<div class="topbar">
+  <div class="brand">
+    <img src="/brand/mascot-avatar.webp" alt="TMEElab" class="brand-avatar">
+    <div>
+      <h1>TMEElab<span class="dot">.</span> Studio</h1>
+      <small>Think · Make · Express · Everyday</small>
+    </div>
+  </div>
+
+  <div class="nav-pills">
+    <button class="nav-pill active" onclick="switchView('editor', this)">Tùy chỉnh nút</button>
+    <button class="nav-pill" onclick="switchView('mobile', this)">Điện thoại (App QR)</button>
+    <button class="nav-pill" onclick="switchView('wifi', this)">Không dây (Wi-Fi)</button>
+    <button class="nav-pill" onclick="switchView('device', this)">Màn hình, Ngủ & Nhật ký</button>
+  </div>
+
+  <div class="status-group">
+    <span id="bTel" class="pill-badge tel">--:-- | CPU --% | RAM --%</span>
+    <span id="bUsb" class="pill-badge">USB: Đang chờ...</span>
+    <span id="bWifi" class="pill-badge">Wi-Fi: Tắt</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- VIEW 1: VISUAL DECK EDITOR -->
+  <div id="view-editor" class="view active">
+    <div class="studio-grid">
+
+      <!-- Left: Interactive CYD Simulator -->
+      <div class="card">
+        <div class="card-title">
+          <span>Mô phỏng màn hình TMEElab Deck (Kéo-thả đổi vị trí)</span>
+          <span id="dirtyBadge" style="color:#fbbf24;font-size:11px"></span>
+        </div>
+
+        <div class="cyd-bezel">
+          <div class="cyd-screen">
+            <div class="cyd-header">
+              <span>TMEElab<span class="dot">.</span></span>
+              <span id="simTel" class="tel-mini">--:--  C:--% R:--%</span>
+              <span style="font-size:11px;color:#7dd3fc">USB / Wi-Fi</span>
+            </div>
+
+            <div id="deckGrid" class="deck-grid"></div>
+
+            <div class="cyd-vol">
+              <button class="btn sec" style="padding:4px 8px;font-size:12px" onclick="sendMute()">🔊</button>
+              <input id="volRange" type="range" min="0" max="100" value="55">
+              <span id="volVal">55%</span>
+            </div>
+
+            <div id="cydTabs" class="cyd-tabs"></div>
+          </div>
+          <div class="cyd-hint">Bấm chọn ô để sửa • Kéo-thả để di chuyển / hoán đổi • Nút Loa/Mic tự đổi đỏ khi tắt</div>
+        </div>
+
+        <!-- Tab Manager -->
+        <div class="tab-mgr">
+          <label>Đổi tên Tab này:</label>
+          <input id="edTabName" type="text" maxlength="12" oninput="onRenameTab(this.value)">
+          <button id="btnToggleTab4" class="btn sec sm" onclick="toggleFourthTab()">+ Bật Tab 4 (3D Print)</button>
+        </div>
+
+        <div class="sync-bar">
+          <div class="btn-row">
+            <button class="btn success" onclick="saveAndSync()">Lưu & Đồng bộ xuống ESP32</button>
+            <button class="btn sec" onclick="testSelected()">Chạy thử nút này</button>
+          </div>
+          <span id="syncMsg" class="sync-status"></span>
+        </div>
+      </div>
+
+      <!-- Right: Button Inspector -->
+      <div class="card">
+        <div class="card-title">
+          <span id="inspectorTitle">Ô #1</span>
+          <button id="btnDeleteSlot" class="btn danger sm" onclick="deleteSelectedSlot()">Xóa nút này</button>
+        </div>
+
+        <div id="inspectorEmpty" class="empty-inspector" style="display:none">
+          <div style="font-size:34px;opacity:.6">＋</div>
+          <p>Ô này đang trống (không hiển thị trên ESP32).</p>
+          <button class="btn success" onclick="addButtonAtSelected()">+ Thêm nút mới vào ô này</button>
+        </div>
+
+        <div id="inspectorForm">
+          <div class="field">
+            <label>Tên hiển thị trên ESP32 (tiếng Việt có dấu)</label>
+            <input id="edLabel" type="text" maxlength="20" oninput="onEditField()">
+          </div>
+
+          <div class="field">
+            <label>Màu nền ô</label>
+            <div class="swatches" id="swatchRow"></div>
+          </div>
+
+          <div class="field">
+            <label>Ảnh biểu tượng tùy chỉnh hoặc Icon vector</label>
+            <div class="custom-img-bar">
+              <div id="imgPreviewBox" class="img-preview-box"></div>
+              <div class="btn-row" style="flex:1">
+                <input id="imgFileInput" type="file" accept="image/*" style="display:none" onchange="onUploadIconFile(event)">
+                <button class="btn sm" onclick="document.getElementById('imgFileInput').click()">Tải ảnh lên...</button>
+                <button id="btnAutoExeIcon" class="btn sec sm" onclick="extractSelectedAppIcon()" style="display:none">Lấy icon của app</button>
+                <button id="btnClearImg" class="btn danger sm" onclick="clearCustomImage()" style="display:none">Xóa ảnh</button>
+              </div>
+            </div>
+            <div class="icon-picker" id="iconPicker"></div>
+          </div>
+
+          <div class="field">
+            <label>Loại hành động khi bấm</label>
+            <select id="edType" onchange="onTypeChange()">
+              <option value="app">Mở ứng dụng trên máy tính</option>
+              <option value="url">Mở trang web / Đường dẫn Windows</option>
+              <option value="hotkey">Gửi tổ hợp phím tắt (Hotkey)</option>
+              <option value="system">Lệnh hệ thống (Khóa / Tắt / Ngủ PC)</option>
+              <option value="audio">Điều khiển âm thanh (Loa / Mic — tự đồng bộ đỏ)</option>
+            </select>
+          </div>
+
+          <div id="actionFields"></div>
+
+          <div class="field" style="margin-top:10px">
+            <label class="check-row">
+              <input id="edConfirm" type="checkbox" onchange="onEditField()">
+              Yêu cầu bấm 2 lần để xác nhận (tránh bấm nhầm)
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 1.5: MOBILE DECK PWA + QR CODE -->
+  <div id="view-mobile" class="view">
+    <div class="card">
+      <div class="card-title"><span>TMEElab Mobile Deck — Biến điện thoại / iPad thành Stream Deck</span></div>
+      <div style="display:grid;grid-template-columns:240px 1fr;gap:22px;align-items:center">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;background:#0e1624;border:1px solid #22324a;border-radius:14px;padding:16px">
+          <div id="qrBox" style="background:#fff;padding:8px;border-radius:12px;line-height:0"></div>
+          <span style="font-size:11.5px;color:#7dd3fc;text-align:center">Mở Camera điện thoại quét mã QR</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:#0e1624;border:1px solid #22324a;border-radius:11px;padding:12px 14px">
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:4px">Đường dẫn truy cập trên điện thoại (cùng Wi-Fi với PC):</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <code id="mobileUrlText" style="font-size:15px;color:#7dd3fc;font-weight:700">http://...:8765/mobile</code>
+              <button class="btn sec sm" onclick="copyMobileUrl()">Copy link</button>
+              <button class="btn sm" onclick="window.open('/mobile','_blank')">Mở thử ngay</button>
+            </div>
+            <div id="mobileCopyMsg" class="sync-status" style="margin-top:6px"></div>
+          </div>
+
+          <div class="steps-box" style="margin:0">
+            <div class="step-item">
+              <span class="step-num">iPhone / iPad</span>
+              <p>Quét QR mở bằng <strong>Safari</strong> → bấm nút <strong>Chia sẻ (↑)</strong> → chọn <strong>Thêm vào MH chính</strong> để chạy full-screen như app thật!</p>
+            </div>
+            <div class="step-item">
+              <span class="step-num">Android</span>
+              <p>Quét QR mở bằng <strong>Chrome</strong> → bấm menu <strong>⋮</strong> → chọn <strong>Cài đặt ứng dụng / Thêm vào màn hình chính</strong> (hỗ trợ rung phản hồi & giữ sáng màn hình!).</p>
+            </div>
+            <div class="step-item">
+              <span class="step-num">Đồng bộ tức thì</span>
+              <p>Dùng chung 100% nút, ảnh biểu tượng, thanh âm lượng và chạy song song với ESP32-CYD. <em>(Nếu điện thoại không vào được, hãy chạy <code>allow_wifi_firewall.bat</code> bằng Administrator 1 lần!)</em></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: WIRELESS WI-FI + UDP AUTO-DISCOVERY -->
+  <div id="view-wifi" class="view">
+    <div class="card">
+      <div class="card-title"><span>Kết nối không dây Wi-Fi + Tự dò IP PC (UDP Auto-Discovery)</span></div>
+      <div class="steps-box">
+        <div class="step-item">
+          <span class="step-num">Bước 1</span>
+          <p>Cắm dây USB lần đầu để lưu <strong>Wi-Fi 2.4GHz</strong> xuống ESP32 (không chọn mạng có đuôi <code>_5G</code>).</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Bước 2</span>
+          <p>Chạy <code>allow_wifi_firewall.bat</code> bằng <strong>Run as administrator</strong> (1 lần duy nhất) để mở cổng TCP <code>8765</code> & UDP <code>8766</code>.</p>
+        </div>
+        <div class="step-item">
+          <span class="step-num">Tự dò IP thông minh</span>
+          <p>Dù router đổi IP máy tính sau mỗi lần tắt mở, ESP32 sẽ <strong>tự dò tìm PC qua UDP 8766</strong> và tự kết nối lại — không bao giờ cần cắm cáp nhập lại IP!</p>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+        <div class="field">
+          <label>Tên Wi-Fi 2.4GHz (SSID)</label>
+          <input id="wSsid" type="text" placeholder="Ví dụ: SK_WiFiGIGA34A2">
+        </div>
+        <div class="field">
+          <label>Mật khẩu Wi-Fi</label>
+          <input id="wPass" type="password" placeholder="Nhập mật khẩu Wi-Fi">
+        </div>
+        <div class="field">
+          <label>IP máy tính ban đầu (tự nhận diện)</label>
+          <input id="wHost" type="text" placeholder="192.168.x.x">
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:6px">
+        <button class="btn success" onclick="saveWifi()">Gửi cấu hình Wi-Fi xuống ESP32</button>
+      </div>
+      <div id="wifiMsg" class="sync-status" style="margin-top:10px"></div>
+      <div id="wifiInfoBox" style="margin-top:12px;font-size:12.5px;color:#94a3b8"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: DISPLAY, AUTO-SLEEP & LOGS -->
+  <div id="view-device" class="view">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title"><span>Chế độ tự giảm sáng / Ngủ màn hình (Auto-Sleep)</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:end">
+        <div class="field" style="margin:0">
+          <label>Tự giảm sáng khi không chạm sau</label>
+          <select id="edSleepMin">
+            <option value="0">Tắt (luôn sáng khi PC bật)</option>
+            <option value="1">1 phút</option>
+            <option value="3">3 phút (khuyên dùng)</option>
+            <option value="5">5 phút</option>
+            <option value="10">10 phút</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label class="check-row" style="padding:8px 0">
+            <input id="edSleepOff" type="checkbox">
+            Tắt hẳn đèn nền khi ngủ (chạm 1 cái để đánh thức)
+          </label>
+        </div>
+        <div>
+          <button class="btn success" onclick="saveSleepSettings()">Lưu cài đặt ngủ</button>
+        </div>
+      </div>
+      <div id="sleepMsg" class="sync-status" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title"><span>Tinh chỉnh màn hình, Giao diện Sáng/Tối & Cảm ứng ESP32-CYD</span></div>
+      <div class="btn-row">
+        <button id="btnThemeToggle" class="btn" onclick="toggleDeckTheme()">Giao diện Deck: Tối</button>
+        <button class="btn sec" onclick="toggleInvert()">Đảo màu (Fix ngược màu âm bản)</button>
+        <button class="btn sec" onclick="flipRotation()">Xoay màn hình 180°</button>
+        <button class="btn warn" onclick="calibrateTouch()">Hiệu chỉnh cảm ứng (4 góc)</button>
+      </div>
+      <div id="dispMsg" class="sync-status" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Nhật ký hoạt động trực tiếp</span></div>
+      <div id="logs" class="logs">Đang tải...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ICONS = [
+  { name: 'Chrome',     svg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><line x1="12" y1="8.5" x2="20" y2="8.5"/><line x1="9" y1="14" x2="5" y2="7"/><line x1="15" y1="14" x2="10" y2="21"/>' },
+  { name: 'ChatGPT',    svg: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/><path d="M19 4v3M17.5 5.5h3"/>' },
+  { name: 'Chụp ảnh',   svg: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 6l1.5-2h5L16 6"/><circle cx="12" cy="12.5" r="3.5"/>' },
+  { name: 'Khóa',       svg: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/>' },
+  { name: 'Thư mục',    svg: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+  { name: 'Task Mgr',   svg: '<rect x="3" y="4" width="18" height="16" rx="3"/><polyline points="6,13 9,13 11,8 13,16 15,11 18,11"/>' },
+  { name: 'Cài đặt',    svg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>' },
+  { name: 'Nguồn',      svg: '<path d="M12 3v8"/><path d="M6.8 6.5a8 8 0 1 0 10.4 0"/>' },
+  { name: 'Play/Pause', svg: '<polygon points="4,6 4,18 12,12" fill="#fff"/><line x1="16" y1="6" x2="16" y2="18"/><line x1="20" y1="6" x2="20" y2="18"/>' },
+  { name: 'Bài trước',  svg: '<line x1="5" y1="6" x2="5" y2="18"/><polygon points="19,6 19,18 9,12" fill="#fff"/>' },
+  { name: 'Bài tiếp',   svg: '<polygon points="5,6 5,18 15,12" fill="#fff"/><line x1="19" y1="6" x2="19" y2="18"/>' },
+  { name: 'Tắt tiếng',  svg: '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15" fill="#fff"/><line x1="16" y1="9" x2="21" y2="15"/><line x1="21" y1="9" x2="16" y2="15"/>' },
+  { name: 'YouTube',    svg: '<rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10,9 10,15 16,12" fill="#fff"/>' },
+  { name: 'Spotify',    svg: '<circle cx="12" cy="12" r="9"/><path d="M7.5 10c3-1 6-1 9 .5M8 13c2.5-.8 5-.8 7.5.4M9 16c2-.5 4-.5 6 .3"/>' },
+  { name: 'Tắt Mic',    svg: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/><line x1="4" y1="4" x2="20" y2="20"/>' },
+  { name: 'Âm thanh',   svg: '<line x1="6" y1="4" x2="6" y2="20"/><circle cx="6" cy="9" r="2" fill="#fff"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="15" r="2" fill="#fff"/><line x1="18" y1="4" x2="18" y2="20"/><circle cx="18" cy="11" r="2" fill="#fff"/>' },
+  { name: 'VS Code',    svg: '<polyline points="8,7 3,12 8,17"/><polyline points="16,7 21,12 16,17"/><line x1="13.5" y1="5" x2="10.5" y2="19"/>' },
+  { name: 'Terminal',   svg: '<rect x="2" y="4" width="20" height="16" rx="3"/><polyline points="6,9 10,12 6,15"/><line x1="12" y1="15" x2="18" y2="15"/>' },
+  { name: 'Git/GitHub', svg: '<circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="11" r="2.5"/><line x1="7" y1="8.5" x2="7" y2="15.5"/><path d="M7 15.5c0-3 4-4.5 7.5-4.5"/>' },
+  { name: 'Format',     svg: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="10" x2="20" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="4" y1="18" x2="18" y2="18"/>' },
+  { name: 'Comment',    svg: '<rect x="3" y="5" width="18" height="14" rx="3"/><line x1="9" y1="15" x2="11.5" y2="9"/><line x1="13" y1="15" x2="15.5" y2="9"/>' },
+  { name: 'Tìm kiếm',   svg: '<circle cx="10.5" cy="10.5" r="6"/><line x1="15" y1="15" x2="20" y2="20"/>' },
+  { name: 'Chạy / Run', svg: '<circle cx="12" cy="12" r="9"/><polygon points="10,8 10,16 17,12" fill="#fff"/>' },
+  { name: 'DevTools',   svg: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="7" y1="13" x2="11" y2="17"/><line x1="11" y1="13" x2="7" y2="17"/><line x1="14" y1="15" x2="18" y2="15"/>' }
+];
+
+const COLORS = ['#31784F','#2F6B6B','#3E649E','#6E4F6E','#9A7B36','#4B6387','#586575','#8A3B47','#0EA5E9','#DB2777'];
+
+const QUICK_APPS = [
+  { name: 'File Explorer',    target: 'explorer.exe', exe: 'C:\\Windows\\explorer.exe' },
+  { name: 'Task Manager',     target: 'taskmgr.exe',  exe: 'C:\\Windows\\System32\\Taskmgr.exe' },
+  { name: 'Windows Terminal', target: 'terminal',     exe: '' }
+];
+
+const URL_PRESETS = [
+  ['https://tmeelab.com', 'TMEElab.com'],
+  ['https://chatgpt.com', 'ChatGPT Web'],
+  ['https://www.youtube.com', 'YouTube'],
+  ['https://github.com', 'GitHub'],
+  ['https://mail.google.com', 'Gmail'],
+  ['https://www.facebook.com', 'Facebook'],
+  ['ms-settings:', 'Windows Settings'],
+  ['ms-settings:apps-volume', 'Windows Volume Mixer']
+];
+
+const HOTKEY_PRESETS = [
+  ['LWIN,LSHIFT,S', 'Chụp ảnh màn hình (Win+Shift+S)'],
+  ['MEDIA_PLAY_PAUSE', 'Play / Pause nhạc'],
+  ['MEDIA_PREV', 'Bài trước'],
+  ['MEDIA_NEXT', 'Bài tiếp theo'],
+  ['LSHIFT,LMENU,F', 'Format code (Shift+Alt+F)'],
+  ['LCONTROL,OEM_2', 'Comment code (Ctrl+/)'],
+  ['LCONTROL,LSHIFT,F', 'Tìm kiếm toàn dự án (Ctrl+Shift+F)'],
+  ['F5', 'Chạy / Debug (F5)'],
+  ['F12', 'Mở DevTools (F12)'],
+  ['LWIN,D', 'Hiện màn hình Desktop (Win+D)'],
+  ['LCONTROL,C', 'Copy (Ctrl+C)'],
+  ['LCONTROL,V', 'Paste (Ctrl+V)'],
+  ['LMENU,F4', 'Đóng cửa sổ (Alt+F4)'],
+  ['LCONTROL,LSHIFT,T', 'Mở lại tab vừa đóng (Ctrl+Shift+T)']
+];
+
+let tabsData = [];
+let tabCount = 3;
+let installedApps = [];
+let appSearchText = '';
+let curTab = 0;
+let selIdx = 0;
+let dragFrom = -1;
+let isDirty = false;
+let curRot = 1, curInv = false, curThemeLight = false, hostFilled = false, lastQrUrl = '';
+let liveMuted = false, liveMicMuted = false;
+
+function iconSvg(idx) {
+  const ic = ICONS[idx % ICONS.length] || ICONS[0];
+  return `<svg viewBox="0 0 24 24">${ic.svg}</svg>`;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function switchView(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function renderEspPng(dataUrl, bgColor) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor || '#3E649E';
+      ctx.fillRect(0, 0, 32, 32);
+      const scale = Math.min(30 / img.width, 30 / img.height);
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, Math.round((32 - w) / 2), Math.round((32 - h) / 2), w, h);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+function normalizeRawImage(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const scale = Math.min(60 / img.width, 60 / img.height);
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, Math.round((64 - w) / 2), Math.round((64 - h) / 2), w, h);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function init() {
+  buildSwatches();
+  buildIconPicker();
+  const layRes = await fetch('/api/layout').then(r => r.json());
+  tabsData = layRes.tabs || [];
+  tabCount = layRes.tabCount || 3;
+  document.getElementById('edSleepMin').value = String(layRes.sleepMin ?? 3);
+  document.getElementById('edSleepOff').checked = !!layRes.sleepOff;
+
+  renderTabsBar();
+  renderGrid();
+  loadInspector();
+  refreshStatus();
+  setInterval(refreshStatus, 2000);
+
+  // Lazy load installed apps in background so Studio opens instantly
+  fetch('/api/apps').then(r => r.json()).then(d => {
+    installedApps = d.apps || [];
+    if (getCurBtn()?.action?.type === 'app') loadInspector();
+  }).catch(() => {});
+}
+
+async function refreshAppsList() {
+  const r = await fetch('/api/apps?refresh=1');
+  const d = await r.json();
+  installedApps = d.apps || [];
+  loadInspector();
+}
+
+function buildSwatches() {
+  const row = document.getElementById('swatchRow');
+  row.innerHTML = COLORS.map(c => `<div class="swatch" data-c="${c}" style="background:${c}" onclick="pickColor('${c}')"></div>`).join('')
+    + `<input id="edColor" type="color" class="color-input" title="Màu tùy chọn" oninput="pickColor(this.value)">`;
+}
+
+function buildIconPicker() {
+  const box = document.getElementById('iconPicker');
+  box.innerHTML = ICONS.map((ic, i) => `<div class="icon-opt" data-i="${i}" title="${ic.name}" onclick="pickIcon(${i})">${iconSvg(i)}</div>`).join('');
+}
+
+function renderTabsBar() {
+  const box = document.getElementById('cydTabs');
+  if (curTab >= tabCount) curTab = 0;
+  let html = '';
+  for (let i = 0; i < tabCount; i++) {
+    const nm = tabsData[i]?.name || `Tab ${i + 1}`;
+    html += `<button class="cyd-tab ${i === curTab ? 'active' : ''}" onclick="selectTab(${i})">${escapeHtml(nm)}</button>`;
+  }
+  box.innerHTML = html;
+  document.getElementById('edTabName').value = tabsData[curTab]?.name || '';
+  document.getElementById('btnToggleTab4').textContent = tabCount >= 4 ? 'Ẩn Tab 4 (về 3 tab)' : '+ Bật Tab 4 (3D Print)';
+}
+
+function onRenameTab(val) {
+  if (!tabsData[curTab]) return;
+  tabsData[curTab].name = val.trim() || `Tab ${curTab + 1}`;
+  markDirty();
+  renderTabsBar();
+  document.getElementById('inspectorTitle').textContent = `Ô #${selIdx + 1} (${tabsData[curTab].name})`;
+}
+
+function toggleFourthTab() {
+  tabCount = (tabCount >= 4) ? 3 : 4;
+  if (tabCount === 4) curTab = 3;
+  else if (curTab >= 3) curTab = 0;
+  markDirty();
+  renderTabsBar();
+  renderGrid();
+  loadInspector();
+}
+
+function selectTab(t) {
+  curTab = t;
+  selIdx = 0;
+  renderTabsBar();
+  renderGrid();
+  loadInspector();
+}
+
+function getButtonPreviewHtml(b, tabIdx, slotIdx) {
+  if (b.rawImg) return `<img class="tile-img" src="${b.rawImg}" alt="">`;
+  if (b.hasImg) return `<img class="tile-img" src="/api/icon/${tabIdx}/${slotIdx}.png?v=${b.imgHash || 1}" alt="">`;
+  return iconSvg(b.icon);
+}
+
+function isBtnToggleLit(b) {
+  if (!b || !b.action || b.action.type !== 'audio') return false;
+  if (b.action.cmd === 'toggle_mute') return liveMuted;
+  if (b.action.cmd === 'toggle_mic') return liveMicMuted;
+  return false;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('deckGrid');
+  const btns = tabsData[curTab]?.buttons || [];
+  grid.innerHTML = btns.map((b, i) => {
+    const enabled = b.enabled !== false;
+    if (!enabled) {
+      return `
+        <div class="tile empty-slot ${i === selIdx ? 'selected' : ''}"
+             data-idx="${i}"
+             onclick="onClickEmptySlot(${i})"
+             ondragover="onDragOver(event,${i})"
+             ondragleave="onDragLeave(event)"
+             ondrop="onDrop(event,${i})">
+          <div style="font-size:22px;line-height:1">＋</div>
+          <div class="tile-label">Thêm nút</div>
+        </div>`;
+    }
+    const lit = isBtnToggleLit(b);
+    return `
+      <div class="tile ${i === selIdx ? 'selected' : ''} ${lit ? 'toggle-active' : ''}"
+           style="background:${b.color}"
+           draggable="true"
+           data-idx="${i}"
+           onclick="selectSlot(${i})"
+           ondblclick="testSlot(${curTab},${i})"
+           ondragstart="onDragStart(event,${i})"
+           ondragover="onDragOver(event,${i})"
+           ondragleave="onDragLeave(event)"
+           ondrop="onDrop(event,${i})">
+        <button class="tile-del" title="Xóa nút này" onclick="event.stopPropagation(); deleteSlot(${i})">×</button>
+        ${b.confirm ? '<span class="tile-confirm">2x</span>' : ''}
+        ${getButtonPreviewHtml(b, curTab, i)}
+        <div class="tile-label">${escapeHtml(b.label)}</div>
+      </div>`;
+  }).join('');
+  document.getElementById('dirtyBadge').textContent = isDirty ? '● Chưa lưu xuống ESP32' : '';
+}
+
+function selectSlot(i) { selIdx = i; renderGrid(); loadInspector(); }
+
+function onClickEmptySlot(i) {
+  selIdx = i;
+  if (tabsData[curTab].buttons[i].enabled === false) addButtonAt(i);
+}
+
+function addButtonAt(i) {
+  tabsData[curTab].buttons[i] = {
+    enabled: true, label: 'Nút mới', color: COLORS[i % COLORS.length],
+    icon: 0, confirm: false, hasImg: false, imgHash: 0, action: { type: 'app', target: '' }
+  };
+  selIdx = i;
+  markDirty();
+  renderGrid();
+  loadInspector();
+}
+
+function addButtonAtSelected() { addButtonAt(selIdx); }
+
+function deleteSlot(i) {
+  tabsData[curTab].buttons[i] = {
+    enabled: false, label: '', color: '#1E2837',
+    icon: 0, confirm: false, hasImg: false, imgHash: 0, action: { type: 'app', target: '' }
+  };
+  selIdx = i;
+  markDirty();
+  renderGrid();
+  loadInspector();
+}
+
+function deleteSelectedSlot() { deleteSlot(selIdx); }
+
+function onDragStart(e, i) { dragFrom = i; e.dataTransfer.effectAllowed = 'move'; }
+function onDragOver(e, i) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+async function onDrop(e, targetIdx) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (dragFrom < 0 || dragFrom === targetIdx) return;
+  const arr = tabsData[curTab].buttons;
+  const tmp = arr[dragFrom];
+  arr[dragFrom] = arr[targetIdx];
+  arr[targetIdx] = tmp;
+  selIdx = targetIdx;
+  dragFrom = -1;
+  for (const idx of [selIdx, targetIdx]) {
+    if (arr[idx]?.rawImg) arr[idx].espPng = await renderEspPng(arr[idx].rawImg, arr[idx].color);
+  }
+  markDirty();
+  renderGrid();
+  loadInspector();
+}
+
+function markDirty() {
+  isDirty = true;
+  document.getElementById('dirtyBadge').textContent = '● Chưa lưu xuống ESP32';
+}
+
+function getCurBtn() { return tabsData[curTab]?.buttons[selIdx]; }
+
+function findMatchingInstalledApp(target) {
+  if (!target) return null;
+  const low = target.toLowerCase();
+  return [...QUICK_APPS, ...installedApps].find(a =>
+    (a.target && a.target.toLowerCase() === low) || (a.exe && a.exe.toLowerCase() === low)
+  ) || null;
+}
+
+function updateImagePreviewBox(b) {
+  const box = document.getElementById('imgPreviewBox');
+  box.style.background = b.color || '#3E649E';
+  if (b.rawImg) box.innerHTML = `<img src="${b.rawImg}" alt="">`;
+  else if (b.hasImg) box.innerHTML = `<img src="/api/icon/${curTab}/${selIdx}.png?v=${b.imgHash || 1}" alt="">`;
+  else box.innerHTML = iconSvg(b.icon);
+
+  document.getElementById('btnClearImg').style.display = (b.rawImg || b.hasImg) ? 'inline-block' : 'none';
+  const matched = b.action?.type === 'app' ? findMatchingInstalledApp(b.action.target) : null;
+  const exePath = matched?.exe || (b.action?.target?.toLowerCase().endsWith('.exe') ? b.action.target : '');
+  const autoBtn = document.getElementById('btnAutoExeIcon');
+  autoBtn.style.display = exePath ? 'inline-block' : 'none';
+  autoBtn.dataset.exe = exePath;
+}
+
+function loadInspector() {
+  const b = getCurBtn();
+  if (!b) return;
+  const enabled = b.enabled !== false;
+  document.getElementById('inspectorTitle').textContent = `Ô #${selIdx + 1} (${tabsData[curTab].name})`;
+  document.getElementById('btnDeleteSlot').style.display = enabled ? 'inline-block' : 'none';
+  document.getElementById('inspectorEmpty').style.display = enabled ? 'none' : 'flex';
+  document.getElementById('inspectorForm').style.display = enabled ? 'block' : 'none';
+  if (!enabled) return;
+
+  document.getElementById('edLabel').value = b.label || '';
+  document.getElementById('edColor').value = b.color || '#3E649E';
+  document.getElementById('edConfirm').checked = !!b.confirm;
+
+  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.c.toLowerCase() === (b.color || '').toLowerCase()));
+  document.querySelectorAll('.icon-opt').forEach(o => o.classList.toggle('active', !b.rawImg && !b.hasImg && Number(o.dataset.i) === Number(b.icon)));
+
+  const act = b.action || { type: 'app', target: '' };
+  document.getElementById('edType').value = act.type || 'app';
+  renderActionFields(act);
+  updateImagePreviewBox(b);
+}
+
+function renderAppOptionsHtml(currentTarget) {
+  const q = appSearchText.trim().toLowerCase();
+  const all = [...QUICK_APPS, ...installedApps];
+  const filtered = q ? all.filter(a => a.name.toLowerCase().includes(q)) : all;
+  let html = `<option value="">-- Chọn ứng dụng trong máy (${filtered.length} ứng dụng) --</option>`;
+  for (const a of filtered) {
+    const sel = (currentTarget && currentTarget.toLowerCase() === a.target.toLowerCase()) ? 'selected' : '';
+    html += `<option value="${escapeHtml(a.target)}" data-name="${escapeHtml(a.name)}" data-exe="${escapeHtml(a.exe || '')}" ${sel}>${escapeHtml(a.name)}</option>`;
+  }
+  return html;
+}
+
+function renderActionFields(act) {
+  const box = document.getElementById('actionFields');
+  if (act.type === 'app') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Ứng dụng cài sẵn trong máy (${installedApps.length || 'đang quét...'})</label>
+        <div class="app-search-row">
+          <input id="appSearchInput" type="text" value="${escapeHtml(appSearchText)}" placeholder="Tìm nhanh (vd: ChatGPT, Bambu, OBS, Canva, Zalo...)" oninput="onAppSearch(this.value)">
+          <button class="btn sec sm" onclick="refreshAppsList()">Quét lại</button>
+        </div>
+        <select id="appSelectDropdown" onchange="onSelectInstalledApp(this)">
+          ${renderAppOptionsHtml(act.target || '')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Lệnh / Đường dẫn file .exe</label>
+        <input id="edTarget" type="text" value="${escapeHtml(act.target||'')}" placeholder="chrome, C:\\path\\app.exe hoặc appfolder:..." oninput="onActionField()">
+      </div>`;
+  } else if (act.type === 'url') {
+    const opts = URL_PRESETS.map(([v, l]) => `<option value="${v}" ${act.target===v?'selected':''}>${l}</option>`).join('');
+    box.innerHTML = `
+      <div class="field">
+        <label>Chọn nhanh trang web</label>
+        <select onchange="if(this.value){document.getElementById('edTarget').value=this.value;onActionField();}">
+          <option value="">-- Chọn mẫu hoặc dán URL --</option>${opts}
+        </select>
+      </div>
+      <div class="field">
+        <label>Địa chỉ URL / Windows URI</label>
+        <input id="edTarget" type="text" value="${escapeHtml(act.target||'')}" placeholder="https://..." oninput="onActionField()">
+      </div>`;
+  } else if (act.type === 'hotkey') {
+    const curKeys = (act.keys || []).join(',');
+    const opts = HOTKEY_PRESETS.map(([v, l]) => `<option value="${v}" ${curKeys===v?'selected':''}>${l}</option>`).join('');
+    box.innerHTML = `
+      <div class="field">
+        <label>Chọn nhanh phím tắt</label>
+        <select onchange="if(this.value){document.getElementById('edKeys').value=this.value;onActionField();}">
+          <option value="">-- Chọn phím tắt mẫu --</option>${opts}
+        </select>
+      </div>
+      <div class="field">
+        <label>Danh sách phím (cách nhau bằng dấu phẩy)</label>
+        <input id="edKeys" type="text" value="${escapeHtml(curKeys)}" placeholder="LCONTROL,LSHIFT,S" oninput="onActionField()">
+      </div>`;
+  } else if (act.type === 'system') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Lệnh hệ thống Windows</label>
+        <select id="edCmd" onchange="onActionField()">
+          <option value="lock" ${act.cmd==='lock'?'selected':''}>Khóa màn hình (Lock PC)</option>
+          <option value="sleep" ${act.cmd==='sleep'?'selected':''}>Ngủ (Sleep)</option>
+          <option value="shutdown" ${act.cmd==='shutdown'?'selected':''}>Tắt máy (Shutdown sau 3s)</option>
+          <option value="restart" ${act.cmd==='restart'?'selected':''}>Khởi động lại (Restart)</option>
+        </select>
+      </div>`;
+  } else if (act.type === 'audio') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Hành động âm thanh (tự đổi màu đỏ khi đang tắt!)</label>
+        <select id="edCmd" onchange="onActionField()">
+          <option value="toggle_mute" ${act.cmd==='toggle_mute'?'selected':''}>Tắt / Bật tiếng loa (Mute)</option>
+          <option value="toggle_mic" ${act.cmd==='toggle_mic'?'selected':''}>Tắt / Bật Microphone</option>
+        </select>
+      </div>`;
+  }
+}
+
+function onAppSearch(val) {
+  appSearchText = val;
+  const sel = document.getElementById('appSelectDropdown');
+  const b = getCurBtn();
+  if (sel && b) sel.innerHTML = renderAppOptionsHtml(b.action?.target || '');
+}
+
+function onSelectInstalledApp(sel) {
+  if (!sel.value) return;
+  const opt = sel.options[sel.selectedIndex];
+  const appName = opt.dataset.name || '';
+  const b = getCurBtn();
+  if (!b) return;
+  document.getElementById('edTarget').value = sel.value;
+  b.action.target = sel.value;
+  if (!b.label || b.label === 'Nút mới') {
+    b.label = appName.slice(0, 16);
+    document.getElementById('edLabel').value = b.label;
+  }
+  markDirty();
+  renderGrid();
+  updateImagePreviewBox(b);
+}
+
+async function onUploadIconFile(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => await applyCustomImageDataUrl(reader.result);
+  reader.readAsDataURL(file);
+}
+
+async function extractSelectedAppIcon() {
+  const exe = document.getElementById('btnAutoExeIcon').dataset.exe;
+  if (!exe) return;
+  const r = await fetch('/api/extract-icon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exe }) });
+  const d = await r.json();
+  if (d.ok && d.dataUrl) await applyCustomImageDataUrl(d.dataUrl);
+  else document.getElementById('syncMsg').textContent = 'Không lấy được icon từ file .exe này, hãy tải ảnh thủ công!';
+}
+
+async function applyCustomImageDataUrl(dataUrl) {
+  const b = getCurBtn();
+  if (!b) return;
+  b.rawImg = await normalizeRawImage(dataUrl);
+  b.espPng = await renderEspPng(b.rawImg, b.color);
+  b.hasImg = true;
+  markDirty();
+  renderGrid();
+  loadInspector();
+}
+
+function clearCustomImage() {
+  const b = getCurBtn();
+  if (!b) return;
+  delete b.rawImg; delete b.espPng;
+  b.hasImg = false; b.imgHash = 0;
+  markDirty();
+  renderGrid();
+  loadInspector();
+}
+
+async function pickColor(hex) {
+  const b = getCurBtn();
+  if (!b) return;
+  b.color = hex;
+  document.getElementById('edColor').value = hex;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.c.toLowerCase() === hex.toLowerCase()));
+  if (b.rawImg) b.espPng = await renderEspPng(b.rawImg, b.color);
+  markDirty();
+  renderGrid();
+  updateImagePreviewBox(b);
+}
+
+function pickIcon(idx) {
+  const b = getCurBtn();
+  if (!b) return;
+  delete b.rawImg; delete b.espPng;
+  b.hasImg = false; b.imgHash = 0;
+  b.icon = idx;
+  markDirty();
+  renderGrid();
+  loadInspector();
+}
+
+function onEditField() {
+  const b = getCurBtn();
+  if (!b) return;
+  b.label = document.getElementById('edLabel').value;
+  b.confirm = document.getElementById('edConfirm').checked;
+  markDirty();
+  renderGrid();
+}
+
+function onTypeChange() {
+  const b = getCurBtn();
+  if (!b) return;
+  const t = document.getElementById('edType').value;
+  if (t === 'app') b.action = { type: 'app', target: '' };
+  else if (t === 'url') b.action = { type: 'url', target: 'https://tmeelab.com' };
+  else if (t === 'hotkey') b.action = { type: 'hotkey', keys: ['LWIN','LSHIFT','S'] };
+  else if (t === 'system') b.action = { type: 'system', cmd: 'lock' };
+  else if (t === 'audio') b.action = { type: 'audio', cmd: 'toggle_mute' };
+  renderActionFields(b.action);
+  updateImagePreviewBox(b);
+  markDirty();
+}
+
+function onActionField() {
+  const b = getCurBtn();
+  if (!b) return;
+  const t = b.action.type;
+  if (t === 'app' || t === 'url') {
+    b.action.target = document.getElementById('edTarget').value.trim();
+    updateImagePreviewBox(b);
+  } else if (t === 'hotkey') {
+    b.action.keys = document.getElementById('edKeys').value.split(',').map(s => s.trim()).filter(Boolean);
+  } else if (t === 'system' || t === 'audio') {
+    b.action.cmd = document.getElementById('edCmd').value;
+  }
+  markDirty();
+}
+
+async function saveAndSync() {
+  const msg = document.getElementById('syncMsg');
+  msg.textContent = 'Đang xử lý ảnh & đồng bộ xuống ESP32...';
+  for (let t = 0; t < tabsData.length; t++) {
+    for (let i = 0; i < tabsData[t].buttons.length; i++) {
+      const b = tabsData[t].buttons[i];
+      if (b.enabled !== false && b.rawImg) b.espPng = await renderEspPng(b.rawImg, b.color);
+    }
+  }
+  const r = await fetch('/api/layout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tabCount, tabs: tabsData })
+  });
+  const d = await r.json();
+  if (d.ok) {
+    isDirty = false;
+    renderGrid();
+    msg.textContent = d.syncedUsb
+      ? `Đã lưu & đồng bộ tức thì lên TMEElab Deck (v${d.layoutVer})!`
+      : `Đã lưu (v${d.layoutVer})! ESP32 sẽ tự đồng bộ qua Wi-Fi trong vài giây.`;
+  } else {
+    msg.textContent = 'Lỗi: ' + d.error;
+  }
+}
+
+async function testSelected() {
+  const b = getCurBtn();
+  if (!b || b.enabled === false) return;
+  await testSlot(curTab, selIdx);
+}
+
+async function testSlot(tab, idx) {
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'slot', tab, idx, source: 'STUDIO' }) });
+}
+
+async function sendMute() {
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'media_mute', source: 'STUDIO' }) });
+  refreshStatus();
+}
+
+document.getElementById('volRange').addEventListener('change', async (e) => {
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'vol_set', value: Number(e.target.value), source: 'STUDIO' }) });
+});
+
+async function saveWifi() {
+  const ssid = document.getElementById('wSsid').value.trim();
+  const pass = document.getElementById('wPass').value;
+  const host = document.getElementById('wHost').value.trim();
+  const el = document.getElementById('wifiMsg');
+  if (!ssid) { el.textContent = 'Vui lòng nhập tên Wi-Fi 2.4GHz!'; return; }
+  const r = await fetch('/api/wifi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, pass, host }) });
+  const d = await r.json();
+  el.textContent = d.ok
+    ? 'Đã gửi Wi-Fi xuống ESP32! Đợi 5–8 giây cho mạch kết nối.'
+    : ('Lỗi: ' + d.error);
+}
+
+async function saveSleepSettings() {
+  const sleepMin = Number(document.getElementById('edSleepMin').value);
+  const sleepOff = document.getElementById('edSleepOff').checked;
+  const r = await fetch('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sleepMin, sleepOff }) });
+  const d = await r.json();
+  document.getElementById('sleepMsg').textContent = d.ok
+    ? `Đã lưu chế độ ngủ (${sleepMin === 0 ? 'Tắt' : sleepMin + ' phút'}${sleepOff ? ', tắt hẳn đèn nền' : ', giảm sáng dịu'})!`
+    : ('Lỗi: ' + d.error);
+}
+
+async function toggleDeckTheme() {
+  curThemeLight = !curThemeLight;
+  const r = await fetch('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ themeLight: curThemeLight }) });
+  const d = await r.json();
+  document.getElementById('btnThemeToggle').textContent = curThemeLight ? 'Giao diện Deck: Sáng' : 'Giao diện Deck: Tối';
+  document.getElementById('dispMsg').textContent = d.ok ? `Đã chuyển giao diện Deck sang chế độ ${curThemeLight ? 'Sáng' : 'Tối'}!` : ('Lỗi: ' + d.error);
+}
+
+async function toggleInvert() {
+  curInv = !curInv;
+  const r = await fetch('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ inv: curInv }) });
+  const d = await r.json();
+  document.getElementById('dispMsg').textContent = d.ok ? `Đã đổi Đảo màu = ${curInv}` : ('Lỗi: ' + d.error);
+}
+
+async function flipRotation() {
+  curRot = (curRot === 1) ? 3 : 1;
+  const r = await fetch('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rot: curRot }) });
+  const d = await r.json();
+  document.getElementById('dispMsg').textContent = d.ok ? `Đã xoay màn hình (rotation=${curRot})` : ('Lỗi: ' + d.error);
+}
+
+async function calibrateTouch() {
+  const r = await fetch('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ calibrate: true }) });
+  const d = await r.json();
+  document.getElementById('dispMsg').textContent = d.ok ? 'Hãy chạm lần lượt 4 góc trên màn hình ESP32!' : ('Lỗi: ' + d.error);
+}
+
+function copyMobileUrl() {
+  const url = document.getElementById('mobileUrlText').textContent;
+  navigator.clipboard?.writeText(url);
+  document.getElementById('mobileCopyMsg').textContent = 'Đã copy đường dẫn: ' + url;
+}
+
+async function refreshStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+
+    const telChanged = (liveMuted !== !!d.muted || liveMicMuted !== !!d.micMuted);
+    liveMuted = !!d.muted;
+    liveMicMuted = !!d.micMuted;
+    if (telChanged) renderGrid();
+
+    document.getElementById('bTel').textContent = `${d.time || '--:--'} | CPU ${d.cpu ?? '--'}% | RAM ${d.ram ?? '--'}%`;
+    document.getElementById('simTel').textContent = `${d.time || '--:--'}  C:${d.cpu ?? '--'}% R:${d.ram ?? '--'}%`;
+
+    const bUsb = document.getElementById('bUsb');
+    bUsb.textContent = d.usbConnected ? `USB: ${d.usbPort}` : 'USB: Không cắm';
+    bUsb.className = 'pill-badge' + (d.usbConnected ? ' usb-ok' : '');
+
+    const bWifi = document.getElementById('bWifi');
+    const espIp = d.espInfo && d.espInfo.ip ? d.espInfo.ip : '';
+    bWifi.textContent = d.wifiActive ? 'Wi-Fi: Đang kết nối' : (espIp ? `Wi-Fi: ${espIp}` : 'Wi-Fi: Chưa cài');
+    bWifi.className = 'pill-badge' + ((d.wifiActive || espIp) ? ' wifi-ok' : '');
+
+    document.getElementById('volRange').value = d.volume;
+    document.getElementById('volVal').textContent = d.muted ? 'MUTE' : (d.volume + '%');
+
+    if (d.pcIp) {
+      const mUrl = `http://${d.pcIp}:${d.port}/mobile`;
+      if (mUrl !== lastQrUrl) {
+        lastQrUrl = mUrl;
+        document.getElementById('mobileUrlText').textContent = mUrl;
+        if (window.TmeQR) {
+          document.getElementById('qrBox').innerHTML = window.TmeQR.renderQrSvg(mUrl, 196);
+        }
+      }
+    }
+    if (!hostFilled && d.pcIp) {
+      document.getElementById('wHost').value = d.pcIp;
+      hostFilled = true;
+    }
+    if (d.espInfo) {
+      if (typeof d.espInfo.rot === 'number') curRot = d.espInfo.rot;
+      if (typeof d.espInfo.inv === 'boolean') curInv = d.espInfo.inv;
+      if (typeof d.espInfo.themeLight === 'boolean') {
+        curThemeLight = d.espInfo.themeLight;
+        document.getElementById('btnThemeToggle').textContent = curThemeLight ? 'Giao diện Deck: Sáng' : 'Giao diện Deck: Tối';
+      }
+      if (d.espInfo.ssid && !document.getElementById('wSsid').value) document.getElementById('wSsid').value = d.espInfo.ssid;
+      document.getElementById('wifiInfoBox').innerHTML =
+        `IP PC hiện tại: <strong>${d.pcIp}:${d.port}</strong> (UDP Auto-Discovery: cổng <strong>${d.udpPort || 8766}</strong>)` +
+        (espIp ? ` • ESP32 Wi-Fi IP: <strong style="color:#7dd3fc">${espIp}</strong>` : '');
+    }
+    document.getElementById('logs').textContent = (d.logs || []).join('\n') || 'Chưa có sự kiện nào.';
+  } catch (e) {}
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+{
+  "port": 8765,
+  "serialPort": "AUTO",
+  "layoutVer": 1,
+  "tabCount": 3,
+  "sleepMin": 3,
+  "sleepOff": false,
+  "themeLight": false,
+  "tabs": [
+    {
+      "name": "Home",
+      "buttons": [
+        { "enabled": true, "label": "Chrome",        "color": "#31784F", "icon": 0,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "chrome" } },
+        { "enabled": true, "label": "ChatGPT",       "color": "#2F6B6B", "icon": 1,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "https://chatgpt.com" } },
+        { "enabled": true, "label": "Chụp ảnh",      "color": "#3E649E", "icon": 2,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["LWIN", "LSHIFT", "S"] } },
+        { "enabled": true, "label": "Khóa PC",       "color": "#6E4F6E", "icon": 3,  "confirm": true,  "hasImg": false, "imgHash": 0, "action": { "type": "system", "cmd": "lock" } },
+        { "enabled": true, "label": "File Explorer", "color": "#9A7B36", "icon": 4,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "explorer.exe" } },
+        { "enabled": true, "label": "Task Manager",  "color": "#4B6387", "icon": 5,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "taskmgr.exe" } },
+        { "enabled": true, "label": "Settings",      "color": "#586575", "icon": 6,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "ms-settings:" } },
+        { "enabled": true, "label": "Tắt PC",        "color": "#8A3B47", "icon": 7,  "confirm": true,  "hasImg": false, "imgHash": 0, "action": { "type": "system", "cmd": "shutdown" } }
+      ]
+    },
+    {
+      "name": "Media",
+      "buttons": [
+        { "enabled": true, "label": "Play/Pause",    "color": "#31784F", "icon": 8,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["MEDIA_PLAY_PAUSE"] } },
+        { "enabled": true, "label": "Bài trước",     "color": "#2F6B6B", "icon": 9,  "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["MEDIA_PREV"] } },
+        { "enabled": true, "label": "Bài tiếp",      "color": "#3E649E", "icon": 10, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["MEDIA_NEXT"] } },
+        { "enabled": true, "label": "Tắt tiếng",     "color": "#6E4F6E", "icon": 11, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "audio",  "cmd": "toggle_mute" } },
+        { "enabled": true, "label": "YouTube",       "color": "#9B353F", "icon": 12, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "https://www.youtube.com" } },
+        { "enabled": true, "label": "Spotify",       "color": "#2A784B", "icon": 13, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "spotify:" } },
+        { "enabled": true, "label": "Tắt Mic",       "color": "#4B6387", "icon": 14, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "audio",  "cmd": "toggle_mic" } },
+        { "enabled": true, "label": "Âm thanh",      "color": "#586575", "icon": 15, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "ms-settings:apps-volume" } }
+      ]
+    },
+    {
+      "name": "Coding",
+      "buttons": [
+        { "enabled": true, "label": "VS Code",       "color": "#2C64A8", "icon": 16, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "vscode" } },
+        { "enabled": true, "label": "Terminal",      "color": "#2D6D58", "icon": 17, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "terminal" } },
+        { "enabled": true, "label": "GitHub",        "color": "#5C4C7E", "icon": 18, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "https://github.com" } },
+        { "enabled": true, "label": "Format",        "color": "#2F6B6B", "icon": 19, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["LSHIFT", "LMENU", "F"] } },
+        { "enabled": true, "label": "Comment",       "color": "#9A7B36", "icon": 20, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["LCONTROL", "OEM_2"] } },
+        { "enabled": true, "label": "Tìm kiếm",      "color": "#4B6387", "icon": 21, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["LCONTROL", "LSHIFT", "F"] } },
+        { "enabled": true, "label": "Chạy / F5",     "color": "#31784F", "icon": 22, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["F5"] } },
+        { "enabled": true, "label": "DevTools",      "color": "#8A3B47", "icon": 23, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["F12"] } }
+      ]
+    },
+    {
+      "name": "3D Print",
+      "buttons": [
+        { "enabled": true,  "label": "TMEElab",   "color": "#0EA5E9", "icon": 1, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "https://tmeelab.com" } },
+        { "enabled": true,  "label": "Canva",     "color": "#6E4F6E", "icon": 2, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "url",    "target": "https://www.canva.com" } },
+        { "enabled": true,  "label": "Thư mục",   "color": "#9A7B36", "icon": 4, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app",    "target": "explorer.exe" } },
+        { "enabled": true,  "label": "Chụp ảnh",  "color": "#3E649E", "icon": 2, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "hotkey", "keys": ["LWIN", "LSHIFT", "S"] } },
+        { "enabled": false, "label": "", "color": "#1E2837", "icon": 0, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app", "target": "" } },
+        { "enabled": false, "label": "", "color": "#1E2837", "icon": 0, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app", "target": "" } },
+        { "enabled": false, "label": "", "color": "#1E2837", "icon": 0, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app", "target": "" } },
+        { "enabled": false, "label": "", "color": "#1E2837", "icon": 0, "confirm": false, "hasImg": false, "imgHash": 0, "action": { "type": "app", "target": "" } }
+      ]
+    }
+  ]
+}

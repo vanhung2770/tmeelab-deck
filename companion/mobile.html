@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TMEElab Deck">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0D131D">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="apple-touch-icon" href="/brand/mascot_192.png">
+<title>TMEElab Deck</title>
+<style>
+  :root {
+    --bg: #0d131d;
+    --card: #131c2b;
+    --card2: #1b273a;
+    --border: #263852;
+    --text: #eef4fb;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --sky-deep: #0ea5e9;
+    --pink: #f472b6;
+    --track: #1e293b;
+    --tab-act-bg: #bde2ff;
+    --tab-act-tx: #0d131d;
+    --tab-in-bg: #1e2837;
+    --tab-in-tx: #dce6f2;
+    --input-bg: #0a1019;
+  }
+  body.light {
+    --bg: #f1f6fc;
+    --card: #ffffff;
+    --card2: #e2ecf7;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --sky: #0ea5e9;
+    --sky-deep: #0284c7;
+    --pink: #ec4899;
+    --track: #cbd5e1;
+    --tab-act-bg: #0ea5e9;
+    --tab-act-tx: #ffffff;
+    --tab-in-bg: #e2e8f0;
+    --tab-in-tx: #334155;
+    --input-bg: #f8fafc;
+  }
+
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    transition: background .2s, color .2s;
+  }
+
+  .app {
+    height: 100dvh; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .brand-strip { height: 3px; flex-shrink: 0; background: linear-gradient(90deg, #0ea5e9, #38bdf8, #f472b6); }
+
+  /* Top Header */
+  .hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px 6px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .brand img { width: 30px; height: 30px; border-radius: 9px; border: 1.5px solid var(--sky); }
+  .brand span { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+  .brand .dot { color: var(--pink); }
+
+  .toast-pill {
+    flex: 1; text-align: center; min-width: 0;
+    opacity: 0; transform: translateY(-4px); transition: .18s; pointer-events: none;
+  }
+  .toast-pill.show { opacity: 1; transform: translateY(0); }
+  .toast-pill span {
+    display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    background: rgba(34,197,94,.18); border: 1px solid #22c55e; color: #4ade80;
+    font-size: 12.5px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
+  }
+  body.light .toast-pill span { background: #dcfce7; color: #15803d; }
+
+  .hdr-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .h-btn {
+    height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
+  }
+  .h-btn.icon-only { width: 34px; padding: 0; font-size: 15px; }
+  .h-btn.active { background: var(--sky-deep); color: #fff; border-color: var(--sky); }
+
+  /* Large Customizable PC Status Bar */
+  .status-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px;
+    padding: 4px 14px 8px; flex-shrink: 0;
+  }
+  .status-bar.hidden { display: none; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 11px; display: flex; flex-direction: column; gap: 5px;
+    min-width: 0;
+  }
+  .stat-card.clickable { cursor: pointer; }
+  .stat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .stat-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat-val { font-size: 17px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+  .stat-bar-bg { height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 999px; background: var(--sky); transition: width .35s, background .35s; }
+  .stat-card.mic-off { border-color: #ef4444; background: rgba(185,28,28,.16); }
+  .stat-card.mic-off .stat-val { color: #f87171; }
+  body.light .stat-card.mic-off .stat-val { color: #dc2626; }
+
+  /* Compact Status Bar Mode */
+  .status-bar.compact {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 14px 6px;
+  }
+  .status-bar.compact .stat-card {
+    flex: 1 1 auto; flex-direction: row; align-items: center; justify-content: center;
+    padding: 5px 10px; border-radius: 9px; gap: 6px;
+  }
+  .status-bar.compact .stat-bar-bg { display: none; }
+  .status-bar.compact .stat-val { font-size: 13.5px; }
+
+  /* Horizontally Scrollable Tabs */
+  .tabs-wrap {
+    display: flex; align-items: center; gap: 7px;
+    padding: 2px 14px 8px; flex-shrink: 0;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; padding: 8px 16px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--tab-in-bg); color: var(--tab-in-tx);
+    font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab.active { background: var(--tab-act-bg); color: var(--tab-act-tx); border-color: var(--sky); }
+  .tab.add-tab {
+    background: transparent; border: 1.5px dashed var(--sky); color: var(--sky);
+  }
+  .tab-edit-chip {
+    font-size: 11px; opacity: .85; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,.18);
+  }
+
+  /* Vertically Scrollable Button Grid */
+  .grid-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 4px 14px 16px;
+  }
+  .grid {
+    display: grid; gap: 10px;
+    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(var(--cols-wide, 4), minmax(0, 1fr)); }
+  }
+
+  .tile {
+    aspect-ratio: 1 / 0.92; border-radius: 16px; border: 2px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    color: #fff; cursor: pointer; position: relative; overflow: hidden;
+    transition: transform .09s ease, filter .12s;
+    padding: 8px; text-align: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.22);
+    user-select: none; -webkit-user-select: none;
+  }
+  .tile:active, .tile.pressed { transform: scale(0.95); filter: brightness(1.16); border-color: #fff; }
+  .tile.armed { background: #dc2626 !important; border-color: #fff; animation: pulse .55s infinite alternate; }
+  .tile.toggle-on { background: #b91c1c !important; border-color: #fca5a5; }
+  .tile.toggle-on::after {
+    content: ""; position: absolute; top: 8px; right: 8px;
+    width: 8px; height: 8px; border-radius: 50%; background: #fca5a5;
+  }
+  .tile.edit-mode { border: 2px dashed rgba(255,255,255,.7); }
+  .tile.add-tile {
+    background: var(--card) !important; border: 2px dashed var(--sky); color: var(--sky);
+    box-shadow: none;
+  }
+  .tile svg { width: 32px; height: 32px; stroke: #fff; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tile img.tile-img { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; }
+  .tile-lbl { font-size: 13px; font-weight: 700; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .edit-controls {
+    position: absolute; top: 5px; left: 5px; right: 5px;
+    display: flex; justify-content: space-between; gap: 4px;
+  }
+  .mini-ctrl {
+    width: 24px; height: 24px; border-radius: 7px; border: none;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 700;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .mini-ctrl.del { background: rgba(220,38,38,.88); }
+
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(0.97); } }
+
+  /* Pinned Bottom Volume Bar */
+  .vol-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px 10px; flex-shrink: 0;
+    background: var(--card); border-top: 1px solid var(--border);
+  }
+  .mute-btn {
+    width: 38px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 17px;
+    display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+  }
+  .mute-btn.muted { background: #b91c1c; border-color: #fca5a5; color: #fff; }
+  .vol-bar input[type=range] { flex: 1; height: 8px; accent-color: var(--sky); cursor: pointer; }
+  .vol-pct { min-width: 44px; text-align: right; font-size: 13.5px; font-weight: 800; color: var(--text); }
+
+  /* Modal Sheet (Settings & Button Editor) */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60; background: rgba(2,6,14,.72);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 680px) { .modal-backdrop { align-items: center; padding: 18px; } }
+  .sheet {
+    width: 100%; max-width: 540px; max-height: 90dvh;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden;
+  }
+  @media (min-width: 680px) { .sheet { border-radius: 18px; } }
+  .sheet-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+  }
+  .sheet-hdr h3 { font-size: 16px; font-weight: 800; }
+  .sheet-body {
+    padding: 16px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .sheet-ftr {
+    padding: 12px 18px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
+  }
+
+  .sec-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .sec-title { font-size: 11.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .field input[type=text], .field select {
+    width: 100%; padding: 9px 11px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 14px;
+  }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
+  }
+  .toggle-row input { width: 18px; height: 18px; accent-color: var(--sky-deep); }
+
+  .swatches { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .swatch { width: 28px; height: 28px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+  .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--sky); }
+
+  .icon-picker {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px;
+    background: var(--bg); padding: 7px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .icon-opt {
+    aspect-ratio: 1; border-radius: 7px; background: var(--card2); border: 1.5px solid transparent;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .icon-opt.active { background: var(--sky-deep); border-color: #fff; }
+  .icon-opt svg { width: 18px; height: 18px; stroke: var(--text); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-opt.active svg { stroke: #fff; }
+
+  .btn {
+    border: none; border-radius: 10px; padding: 10px 15px; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; color: #fff; background: var(--sky-deep);
+  }
+  .btn.sm { padding: 7px 11px; font-size: 12.5px; }
+  .btn.success { background: #16a34a; }
+  .btn.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: #dc2626; }
+
+  .tab-list-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tab-list-row input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 13.5px; }
+
+  /* Offline Overlay */
+  .offline-overlay {
+    position: fixed; inset: 0; z-index: 80; background: var(--bg);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center;
+  }
+  .offline-overlay.show { display: flex; }
+  .offline-overlay img { width: 90px; height: 90px; border-radius: 22px; border: 2px solid var(--sky); }
+  .offline-overlay h2 { font-size: 22px; font-weight: 800; }
+  .offline-overlay h2 .dot { color: var(--pink); }
+  .offline-overlay p { font-size: 13.5px; color: var(--muted); max-width: 300px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="brand-strip"></div>
+
+  <div class="hdr">
+    <div class="brand">
+      <img src="/brand/mascot-avatar.webp" alt="TMEElab">
+      <span>TMEElab<span class="dot">.</span></span>
+    </div>
+    <div id="toastPill" class="toast-pill"><span id="toastTxt"></span></div>
+    <div class="hdr-actions">
+      <button id="btnEdit" class="h-btn" onclick="toggleEditMode()">✎ Sửa</button>
+      <button class="h-btn icon-only" title="Cài đặt" onclick="openSettings()">⚙</button>
+      <button class="h-btn icon-only" title="Toàn màn hình" onclick="toggleFullscreen()">⛶</button>
+    </div>
+  </div>
+
+  <!-- Large Customizable PC Status Bar -->
+  <div id="statusBar" class="status-bar"></div>
+
+  <!-- Horizontally Scrollable Unlimited Tabs -->
+  <div id="tabsWrap" class="tabs-wrap"></div>
+
+  <!-- Vertically Scrollable Unlimited Button Grid -->
+  <div class="grid-scroll">
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <!-- Pinned Volume Bar -->
+  <div class="vol-bar">
+    <button id="muteBtn" class="mute-btn" onclick="toggleMute()">🔊</button>
+    <input id="volSlider" type="range" min="0" max="100" value="55">
+    <span id="volPct" class="vol-pct">55%</span>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this)closeSettings()">
+  <div class="sheet">
+    <div class="sheet-hdr">
+      <h3>⚙ Cài đặt TMEElab Mobile</h3>
+      <button class="btn sec sm" onclick="closeSettings()">Đóng</button>
+    </div>
+    <div class="sheet-body">
+
+      <div class="sec-box">
+        <div class="sec-title">Thanh trạng thái máy tính (PC Status)</div>
+        <label class="toggle-row">Hiện thanh trạng thái PC <input id="stShowStatus" type="checkbox" onchange="onPrefsChange()"></label>
+        <div class="field">
+          <label>Kích thước hiển thị</label>
+          <select id="stStatusSize" onchange="onPrefsChange()">
+            <option value="large">Lớn (rõ ràng, có thanh % CPU/RAM)</option>
+            <option value="compact">Gọn (1 dòng nhỏ)</option>
+          </select>
+        </div>
+        <label class="toggle-row">Hiển thị Đồng hồ PC <input id="stShowClock" type="checkbox" onchange="onPrefsChange()"></label>
+        <label class="toggle-row">Hiển thị CPU (%) <input id="stShowCpu" type="checkbox" onchange="onPrefsChange()"></label>
+        <label class="toggle-row">Hiển thị RAM (%) <input id="stShowRam" type="checkbox" onchange="onPrefsChange()"></label>
+        <label class="toggle-row">Hiển thị trạng thái Mic (chạm để tắt/bật) <input id="stShowMic" type="checkbox" onchange="onPrefsChange()"></label>
+      </div>
+
+      <div class="sec-box">
+        <div class="sec-title">Giao diện & Bố cục lưới nút</div>
+        <label class="toggle-row">Giao diện Sáng (Light Mode) <input id="stThemeLight" type="checkbox" onchange="onPrefsChange()"></label>
+        <div class="field">
+          <label>Số cột nút trên 1 hàng</label>
+          <select id="stColumns" onchange="onPrefsChange()">
+            <option value="0">Tự động (3 cột dọc / 4 cột ngang)</option>
+            <option value="2">2 cột (nút siêu to)</option>
+            <option value="3">3 cột</option>
+            <option value="4">4 cột</option>
+            <option value="5">5 cột (cho iPad / màn ngang)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sec-box">
+        <div class="sec-title">Quản lý các Tab (Thêm / Đổi tên / Xóa không giới hạn)</div>
+        <div id="tabManagerList" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <input id="newTabName" type="text" placeholder="Ví dụ: Học tập, Làm việc, Code..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:13.5px">
+          <button class="btn success sm" onclick="addNewTab()">+ Thêm Tab</button>
+        </div>
+      </div>
+
+      <div class="sec-box">
+        <div class="sec-title">Đồng bộ</div>
+        <button class="btn sec sm" onclick="importFromEsp()">Chép lại danh sách nút từ ESP32-CYD</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- BUTTON EDITOR MODAL -->
+<div id="btnModal" class="modal-backdrop" onclick="if(event.target===this)closeBtnModal()">
+  <div class="sheet">
+    <div class="sheet-hdr">
+      <h3 id="btnModalTitle">Chỉnh sửa nút</h3>
+      <button class="btn sec sm" onclick="closeBtnModal()">Đóng</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label>Tên nút hiển thị</label>
+        <input id="edLabel" type="text" maxlength="24" placeholder="Ví dụ: Chrome, ChatGPT, Ghi chú...">
+      </div>
+
+      <div class="field">
+        <label>Màu nền ô</label>
+        <div id="edSwatches" class="swatches"></div>
+      </div>
+
+      <div class="field">
+        <label>Ảnh biểu tượng tùy chỉnh hoặc Icon có sẵn</label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <div id="edImgPrev" style="width:44px;height:44px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--border)"></div>
+          <input id="edImgFile" type="file" accept="image/*" style="display:none" onchange="onMobileUploadImg(event)">
+          <button class="btn sm" onclick="document.getElementById('edImgFile').click()">Tải ảnh lên</button>
+          <button id="edBtnExtract" class="btn sec sm" onclick="extractPcAppIcon()" style="display:none">Lấy icon app</button>
+          <button id="edBtnClearImg" class="btn danger sm" onclick="clearModalImg()" style="display:none">Xóa ảnh</button>
+        </div>
+        <div id="edIconPicker" class="icon-picker"></div>
+      </div>
+
+      <div class="field">
+        <label>Hành động khi bấm trên PC</label>
+        <select id="edType" onchange="onModalTypeChange()">
+          <option value="app">Mở ứng dụng trên máy tính</option>
+          <option value="url">Mở trang web / Đường dẫn Windows</option>
+          <option value="hotkey">Gửi tổ hợp phím tắt (Hotkey)</option>
+          <option value="system">Lệnh hệ thống (Khóa / Ngủ / Tắt PC)</option>
+          <option value="audio">Âm thanh (Tắt Loa / Tắt Mic)</option>
+        </select>
+      </div>
+
+      <div id="edActionBox" style="display:flex;flex-direction:column;gap:10px"></div>
+
+      <label class="toggle-row" style="margin-top:4px">
+        Yêu cầu bấm 2 lần để xác nhận
+        <input id="edConfirm" type="checkbox">
+      </label>
+    </div>
+    <div class="sheet-ftr">
+      <button id="edBtnDelete" class="btn danger" style="margin-right:auto" onclick="deleteEditingBtn()">Xóa nút</button>
+      <button class="btn sec" onclick="closeBtnModal()">Hủy</button>
+      <button class="btn success" onclick="saveEditingBtn()">Lưu nút</button>
+    </div>
+  </div>
+</div>
+
+<!-- OFFLINE OVERLAY -->
+<div id="offlineOverlay" class="offline-overlay">
+  <img src="/brand/mascot-avatar.webp" alt="TMEElab">
+  <h2>TMEElab<span class="dot">.</span> Deck</h2>
+  <p>Đang chờ kết nối lại với PC...<br>Đảm bảo điện thoại và PC dùng chung mạng Wi-Fi.</p>
+</div>
+
+<script>
+const ICONS = [
+  '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><line x1="12" y1="8.5" x2="20" y2="8.5"/><line x1="9" y1="14" x2="5" y2="7"/><line x1="15" y1="14" x2="10" y2="21"/>',
+  '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/><path d="M19 4v3M17.5 5.5h3"/>',
+  '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 6l1.5-2h5L16 6"/><circle cx="12" cy="12.5" r="3.5"/>',
+  '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/>',
+  '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  '<rect x="3" y="4" width="18" height="16" rx="3"/><polyline points="6,13 9,13 11,8 13,16 15,11 18,11"/>',
+  '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  '<path d="M12 3v8"/><path d="M6.8 6.5a8 8 0 1 0 10.4 0"/>',
+  '<polygon points="4,6 4,18 12,12" fill="#fff"/><line x1="16" y1="6" x2="16" y2="18"/><line x1="20" y1="6" x2="20" y2="18"/>',
+  '<line x1="5" y1="6" x2="5" y2="18"/><polygon points="19,6 19,18 9,12" fill="#fff"/>',
+  '<polygon points="5,6 5,18 15,12" fill="#fff"/><line x1="19" y1="6" x2="19" y2="18"/>',
+  '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15" fill="#fff"/><line x1="16" y1="9" x2="21" y2="15"/><line x1="21" y1="9" x2="16" y2="15"/>',
+  '<rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10,9 10,15 16,12" fill="#fff"/>',
+  '<circle cx="12" cy="12" r="9"/><path d="M7.5 10c3-1 6-1 9 .5M8 13c2.5-.8 5-.8 7.5.4M9 16c2-.5 4-.5 6 .3"/>',
+  '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/><line x1="4" y1="4" x2="20" y2="20"/>',
+  '<line x1="6" y1="4" x2="6" y2="20"/><circle cx="6" cy="9" r="2" fill="#fff"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="15" r="2" fill="#fff"/><line x1="18" y1="4" x2="18" y2="20"/><circle cx="18" cy="11" r="2" fill="#fff"/>',
+  '<polyline points="8,7 3,12 8,17"/><polyline points="16,7 21,12 16,17"/><line x1="13.5" y1="5" x2="10.5" y2="19"/>',
+  '<rect x="2" y="4" width="20" height="16" rx="3"/><polyline points="6,9 10,12 6,15"/><line x1="12" y1="15" x2="18" y2="15"/>',
+  '<circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="11" r="2.5"/><line x1="7" y1="8.5" x2="7" y2="15.5"/><path d="M7 15.5c0-3 4-4.5 7.5-4.5"/>',
+  '<line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="10" x2="20" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="4" y1="18" x2="18" y2="18"/>',
+  '<rect x="3" y="5" width="18" height="14" rx="3"/><line x1="9" y1="15" x2="11.5" y2="9"/><line x1="13" y1="15" x2="15.5" y2="9"/>',
+  '<circle cx="10.5" cy="10.5" r="6"/><line x1="15" y1="15" x2="20" y2="20"/>',
+  '<circle cx="12" cy="12" r="9"/><polygon points="10,8 10,16 17,12" fill="#fff"/>',
+  '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="7" y1="13" x2="11" y2="17"/><line x1="11" y1="13" x2="7" y2="17"/><line x1="14" y1="15" x2="18" y2="15"/>'
+];
+const COLORS = ['#31784F','#2F6B6B','#3E649E','#6E4F6E','#9A7B36','#4B6387','#586575','#8A3B47','#0EA5E9','#DB2777'];
+const QUICK_APPS = [
+  { name: 'File Explorer', target: 'explorer.exe', exe: 'C:\\Windows\\explorer.exe' },
+  { name: 'Task Manager',  target: 'taskmgr.exe',  exe: 'C:\\Windows\\System32\\Taskmgr.exe' },
+  { name: 'Windows Terminal', target: 'terminal', exe: '' }
+];
+const URL_PRESETS = [
+  ['https://tmeelab.com','TMEElab.com'],['https://chatgpt.com','ChatGPT'],['https://www.youtube.com','YouTube'],
+  ['https://github.com','GitHub'],['https://mail.google.com','Gmail'],['https://www.facebook.com','Facebook'],
+  ['https://docs.google.com','Google Docs'],['ms-settings:','Windows Settings'],['ms-settings:apps-volume','Volume Mixer']
+];
+const HOTKEY_PRESETS = [
+  ['LWIN,LSHIFT,S','Chụp ảnh màn hình (Win+Shift+S)'],['MEDIA_PLAY_PAUSE','Play / Pause nhạc'],
+  ['MEDIA_PREV','Bài trước'],['MEDIA_NEXT','Bài tiếp'],['LSHIFT,LMENU,F','Format code (Shift+Alt+F)'],
+  ['LCONTROL,OEM_2','Comment code (Ctrl+/)'],['LCONTROL,LSHIFT,F','Tìm kiếm (Ctrl+Shift+F)'],
+  ['F5','Chạy / Debug (F5)'],['F12','DevTools (F12)'],['LWIN,D','Hiện Desktop (Win+D)'],
+  ['LCONTROL,C','Copy (Ctrl+C)'],['LCONTROL,V','Paste (Ctrl+V)'],['LMENU,F4','Đóng cửa sổ (Alt+F4)']
+];
+
+let tabs = [], uiPrefs = {}, mobileVer = -1, curTab = 0;
+let editMode = false;
+let pcApps = null, appFilter = '';
+let telemetry = { time: '--:--', cpu: 0, ram: 0, volume: 55, muted: false, micMuted: false };
+let toastTimer = null, armedIdx = -1, armedTimer = null;
+let draggingVol = false, volTimer = null, failCount = 0;
+
+// Modal edit draft
+let editIdx = -1; // -1 = adding new button
+let draft = null;
+
+function buzz(ms = 16) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function showToast(msg) {
+  const p = document.getElementById('toastPill');
+  document.getElementById('toastTxt').textContent = msg;
+  p.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => p.classList.remove('show'), 1600);
+}
+
+function toggleFullscreen() {
+  buzz(12);
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+}
+
+function toggleEditMode() {
+  buzz(14);
+  editMode = !editMode;
+  armedIdx = -1;
+  const b = document.getElementById('btnEdit');
+  b.classList.toggle('active', editMode);
+  b.textContent = editMode ? '✓ Xong' : '✎ Sửa';
+  renderTabs();
+  renderGrid();
+}
+
+function applyPrefsUI() {
+  const light = !!uiPrefs.themeLight;
+  document.body.classList.toggle('light', light);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = light ? '#F1F6FC' : '#0D131D';
+
+  const g = document.getElementById('grid');
+  const cols = Number(uiPrefs.columns) || 0;
+  if (cols > 0) {
+    g.style.setProperty('--cols', cols);
+    g.style.setProperty('--cols-wide', cols);
+  } else {
+    g.style.setProperty('--cols', 3);
+    g.style.setProperty('--cols-wide', 4);
+  }
+  renderStatusBar();
+}
+
+function barColor(pct) {
+  if (pct >= 85) return '#ef4444';
+  if (pct >= 65) return '#f59e0b';
+  return 'var(--sky)';
+}
+
+function renderStatusBar() {
+  const bar = document.getElementById('statusBar');
+  if (uiPrefs.showStatus === false) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  bar.classList.toggle('compact', uiPrefs.statusSize === 'compact');
+
+  const cards = [];
+  if (uiPrefs.showClock !== false) {
+    cards.push(`
+      <div class="stat-card">
+        <div class="stat-top"><span class="stat-lbl">Giờ PC</span><span class="stat-val">${esc(telemetry.time || '--:--')}</span></div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:100%;background:linear-gradient(90deg,#0ea5e9,#f472b6)"></div></div>
+      </div>`);
+  }
+  if (uiPrefs.showCpu !== false) {
+    const c = telemetry.cpu ?? 0;
+    cards.push(`
+      <div class="stat-card">
+        <div class="stat-top"><span class="stat-lbl">CPU</span><span class="stat-val">${c}%</span></div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${c}%;background:${barColor(c)}"></div></div>
+      </div>`);
+  }
+  if (uiPrefs.showRam !== false) {
+    const r = telemetry.ram ?? 0;
+    cards.push(`
+      <div class="stat-card">
+        <div class="stat-top"><span class="stat-lbl">RAM</span><span class="stat-val">${r}%</span></div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${r}%;background:${barColor(r)}"></div></div>
+      </div>`);
+  }
+  if (uiPrefs.showMic !== false) {
+    const off = !!telemetry.micMuted;
+    cards.push(`
+      <div class="stat-card clickable ${off ? 'mic-off' : ''}" onclick="quickToggleMic()">
+        <div class="stat-top"><span class="stat-lbl">Mic</span><span class="stat-val">${off ? 'TẮT' : 'BẬT'}</span></div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:100%;background:${off ? '#ef4444' : '#22c55e'}"></div></div>
+      </div>`);
+  }
+  bar.innerHTML = cards.join('');
+}
+
+async function quickToggleMic() {
+  buzz(16);
+  try {
+    const r = await fetch('/api/mobile/action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: { type: 'audio', cmd: 'toggle_mic' }, label: 'Mic' })
+    });
+    const d = await r.json();
+    if (d.toast) showToast(d.toast);
+    if (typeof d.micMuted === 'boolean') { telemetry.micMuted = d.micMuted; renderStatusBar(); renderGrid(); }
+  } catch {}
+}
+
+function renderTabs() {
+  const wrap = document.getElementById('tabsWrap');
+  if (curTab >= tabs.length) curTab = Math.max(0, tabs.length - 1);
+  let html = tabs.map((t, i) => `
+    <button class="tab ${i === curTab ? 'active' : ''}" onclick="selectTab(${i})">
+      ${esc(t.name)}
+      ${editMode ? `<span class="tab-edit-chip" onclick="event.stopPropagation(); openSettings()">✎</span>` : ''}
+    </button>
+  `).join('');
+  if (editMode) {
+    html += `<button class="tab add-tab" onclick="quickPromptNewTab()">+ Thêm Tab</button>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function selectTab(i) {
+  if (curTab === i) return;
+  buzz(10);
+  curTab = i;
+  armedIdx = -1;
+  renderTabs();
+  renderGrid();
+}
+
+function isToggleOn(b) {
+  if (!b || !b.action || b.action.type !== 'audio') return false;
+  if (b.action.cmd === 'toggle_mute') return !!telemetry.muted;
+  if (b.action.cmd === 'toggle_mic') return !!telemetry.micMuted;
+  return false;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const btns = tabs[curTab]?.buttons || [];
+  let html = btns.map((b, i) => {
+    const isArmed = (!editMode && armedIdx === i);
+    const tOn = (!editMode && isToggleOn(b));
+    let iconHtml = `<svg viewBox="0 0 24 24">${ICONS[(b.icon || 0) % ICONS.length]}</svg>`;
+    if (!isArmed && !tOn && (b.imgUrl || b.rawImg)) {
+      iconHtml = `<img class="tile-img" src="${b.imgUrl || b.rawImg}" alt="">`;
+    }
+    const editCtrls = editMode ? `
+      <div class="edit-controls" onclick="event.stopPropagation()">
+        <div style="display:flex;gap:3px">
+          ${i > 0 ? `<button class="mini-ctrl" onclick="moveBtn(${i},-1)">◀</button>` : ''}
+          ${i < btns.length - 1 ? `<button class="mini-ctrl" onclick="moveBtn(${i},1)">▶</button>` : ''}
+        </div>
+        <button class="mini-ctrl del" onclick="quickDeleteBtn(${i})">×</button>
+      </div>` : '';
+    return `
+      <div class="tile ${editMode ? 'edit-mode' : ''} ${isArmed ? 'armed' : ''} ${tOn ? 'toggle-on' : ''}"
+           style="background:${b.color || '#3E649E'}"
+           onclick="onTileTap(${i}, this)">
+        ${editCtrls}
+        ${iconHtml}
+        <div class="tile-lbl">${isArmed ? 'Bấm lại!' : esc(b.label)}</div>
+      </div>`;
+  }).join('');
+
+  if (editMode || btns.length === 0) {
+    html += `
+      <div class="tile add-tile" onclick="openBtnModal(-1)">
+        <div style="font-size:30px;line-height:1">＋</div>
+        <div class="tile-lbl">Thêm nút</div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+async function onTileTap(i, el) {
+  if (editMode) {
+    openBtnModal(i);
+    return;
+  }
+  const b = tabs[curTab]?.buttons[i];
+  if (!b) return;
+
+  if (b.confirm) {
+    if (armedIdx !== i) {
+      buzz(28);
+      armedIdx = i;
+      clearTimeout(armedTimer);
+      armedTimer = setTimeout(() => { armedIdx = -1; renderGrid(); }, 3000);
+      renderGrid();
+      return;
+    }
+    armedIdx = -1;
+    clearTimeout(armedTimer);
+  } else if (armedIdx >= 0) {
+    armedIdx = -1;
+    clearTimeout(armedTimer);
+  }
+
+  buzz(16);
+  el.classList.add('pressed');
+  setTimeout(() => el.classList.remove('pressed'), 160);
+
+  try {
+    const r = await fetch('/api/mobile/action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tab: curTab, idx: i })
+    });
+    const d = await r.json();
+    if (d.toast) showToast(d.toast);
+    if (typeof d.volume === 'number') {
+      telemetry.volume = d.volume; telemetry.muted = !!d.muted; telemetry.micMuted = !!d.micMuted;
+      updateAudioUI(); renderStatusBar();
+    }
+  } catch {
+    showToast('Mất kết nối PC!');
+  }
+  renderGrid();
+}
+
+async function moveBtn(i, delta) {
+  const arr = tabs[curTab].buttons;
+  const j = i + delta;
+  if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  renderGrid();
+  await saveMobileToServer();
+}
+
+async function quickDeleteBtn(i) {
+  tabs[curTab].buttons.splice(i, 1);
+  renderGrid();
+  await saveMobileToServer();
+  showToast('Đã xóa nút');
+}
+
+// ============================================================================
+// Settings Modal & Unlimited Tab Manager
+// ============================================================================
+function openSettings() {
+  document.getElementById('stShowStatus').checked = uiPrefs.showStatus !== false;
+  document.getElementById('stStatusSize').value = uiPrefs.statusSize || 'large';
+  document.getElementById('stShowClock').checked = uiPrefs.showClock !== false;
+  document.getElementById('stShowCpu').checked = uiPrefs.showCpu !== false;
+  document.getElementById('stShowRam').checked = uiPrefs.showRam !== false;
+  document.getElementById('stShowMic').checked = uiPrefs.showMic !== false;
+  document.getElementById('stThemeLight').checked = !!uiPrefs.themeLight;
+  document.getElementById('stColumns').value = String(uiPrefs.columns || 0);
+  renderTabManagerList();
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+async function onPrefsChange() {
+  uiPrefs = {
+    showStatus: document.getElementById('stShowStatus').checked,
+    statusSize: document.getElementById('stStatusSize').value,
+    showClock:  document.getElementById('stShowClock').checked,
+    showCpu:    document.getElementById('stShowCpu').checked,
+    showRam:    document.getElementById('stShowRam').checked,
+    showMic:    document.getElementById('stShowMic').checked,
+    themeLight: document.getElementById('stThemeLight').checked,
+    columns:    Number(document.getElementById('stColumns').value) || 0
+  };
+  applyPrefsUI();
+  await saveMobileToServer();
+}
+
+function renderTabManagerList() {
+  const box = document.getElementById('tabManagerList');
+  box.innerHTML = tabs.map((t, i) => `
+    <div class="tab-list-row">
+      <input type="text" value="${esc(t.name)}" maxlength="18" onchange="renameTab(${i}, this.value)">
+      <span style="font-size:11.5px;color:var(--muted);min-width:44px;text-align:right">${(t.buttons||[]).length} nút</span>
+      ${tabs.length > 1 ? `<button class="btn danger sm" onclick="deleteTab(${i})">Xóa</button>` : ''}
+    </div>`).join('');
+}
+
+async function renameTab(i, val) {
+  tabs[i].name = val.trim() || `Tab ${i + 1}`;
+  renderTabs();
+  await saveMobileToServer();
+}
+
+async function deleteTab(i) {
+  if (tabs.length <= 1) return;
+  tabs.splice(i, 1);
+  if (curTab >= tabs.length) curTab = tabs.length - 1;
+  renderTabManagerList();
+  renderTabs();
+  renderGrid();
+  await saveMobileToServer();
+  showToast('Đã xóa tab');
+}
+
+async function addNewTab() {
+  const inp = document.getElementById('newTabName');
+  const nm = inp.value.trim();
+  if (!nm) return;
+  inp.value = '';
+  tabs.push({ name: nm.slice(0, 18), buttons: [] });
+  curTab = tabs.length - 1;
+  renderTabManagerList();
+  renderTabs();
+  renderGrid();
+  await saveMobileToServer();
+  showToast(`Đã tạo tab "${nm}"`);
+}
+
+async function quickPromptNewTab() {
+  const nm = prompt('Nhập tên Tab mới (ví dụ: Học tập, Làm việc, Code...):');
+  if (!nm || !nm.trim()) return;
+  tabs.push({ name: nm.trim().slice(0, 18), buttons: [] });
+  curTab = tabs.length - 1;
+  renderTabs();
+  renderGrid();
+  await saveMobileToServer();
+  showToast(`Đã tạo tab "${nm.trim()}"`);
+}
+
+async function importFromEsp() {
+  if (!confirm('Thay toàn bộ danh sách tab & nút Mobile bằng bố cục hiện tại của ESP32?')) return;
+  const r = await fetch('/api/mobile/import-esp', { method: 'POST' });
+  const d = await r.json();
+  if (d.ok) {
+    tabs = d.tabs || [];
+    mobileVer = d.version;
+    curTab = 0;
+    renderTabManagerList();
+    renderTabs();
+    renderGrid();
+    showToast('Đã chép nút từ ESP32!');
+  }
+}
+
+// ============================================================================
+// Mobile Button Editor Modal
+// ============================================================================
+async function ensurePcAppsLoaded() {
+  if (pcApps !== null) return;
+  pcApps = [];
+  try {
+    const r = await fetch('/api/apps');
+    const d = await r.json();
+    pcApps = d.apps || [];
+  } catch {}
+}
+
+async function openBtnModal(idx) {
+  editIdx = idx;
+  if (idx >= 0) {
+    draft = JSON.parse(JSON.stringify(tabs[curTab].buttons[idx]));
+    document.getElementById('btnModalTitle').textContent = `Chỉnh sửa: ${draft.label}`;
+    document.getElementById('edBtnDelete').style.display = 'inline-block';
+  } else {
+    draft = {
+      label: 'Nút mới',
+      color: COLORS[tabs[curTab].buttons.length % COLORS.length],
+      icon: 0, confirm: false,
+      action: { type: 'app', target: '' }
+    };
+    document.getElementById('btnModalTitle').textContent = 'Thêm nút mới';
+    document.getElementById('edBtnDelete').style.display = 'none';
+  }
+
+  document.getElementById('edLabel').value = draft.label || '';
+  document.getElementById('edConfirm').checked = !!draft.confirm;
+  document.getElementById('edType').value = draft.action?.type || 'app';
+  appFilter = '';
+
+  buildModalSwatches();
+  buildModalIcons();
+  updateModalImgPreview();
+  renderModalActionFields();
+  document.getElementById('btnModal').classList.add('open');
+
+  if (draft.action?.type === 'app' && pcApps === null) {
+    await ensurePcAppsLoaded();
+    if (draft.action?.type === 'app') {
+      renderModalActionFields();
+      updateModalImgPreview();
+    }
+  }
+}
+
+function closeBtnModal() {
+  document.getElementById('btnModal').classList.remove('open');
+  draft = null;
+}
+
+function buildModalSwatches() {
+  const box = document.getElementById('edSwatches');
+  box.innerHTML = COLORS.map(c => `<div class="swatch ${(draft.color||'').toLowerCase()===c.toLowerCase()?'active':''}" style="background:${c}" onclick="setDraftColor('${c}')"></div>`).join('')
+    + `<input type="color" value="${draft.color||'#3E649E'}" style="width:34px;height:28px;border:none;background:transparent" oninput="setDraftColor(this.value)">`;
+}
+
+function setDraftColor(c) {
+  draft.color = c;
+  buildModalSwatches();
+  updateModalImgPreview();
+}
+
+function buildModalIcons() {
+  const box = document.getElementById('edIconPicker');
+  const hasImg = !!(draft.uploadImg || draft.imgUrl || draft.rawImg);
+  box.innerHTML = ICONS.map((svg, i) => `
+    <div class="icon-opt ${!hasImg && Number(draft.icon)===i ? 'active' : ''}" onclick="setDraftIcon(${i})">
+      <svg viewBox="0 0 24 24">${svg}</svg>
+    </div>`).join('');
+}
+
+function setDraftIcon(i) {
+  delete draft.uploadImg; delete draft.imgUrl; delete draft.rawImg;
+  draft.icon = i;
+  buildModalIcons();
+  updateModalImgPreview();
+}
+
+function findMatchingApp(target) {
+  if (!target) return null;
+  const low = target.toLowerCase();
+  return [...QUICK_APPS, ...(pcApps || [])].find(a =>
+    (a.target && a.target.toLowerCase() === low) || (a.exe && a.exe.toLowerCase() === low)
+  ) || null;
+}
+
+function updateModalImgPreview() {
+  const prev = document.getElementById('edImgPrev');
+  prev.style.background = draft.color || '#3E649E';
+  const imgSrc = draft.uploadImg || draft.imgUrl || draft.rawImg;
+  if (imgSrc) prev.innerHTML = `<img src="${imgSrc}" style="width:34px;height:34px;object-fit:contain;border-radius:6px">`;
+  else prev.innerHTML = `<svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2">${ICONS[(draft.icon||0)%ICONS.length]}</svg>`;
+
+  document.getElementById('edBtnClearImg').style.display = imgSrc ? 'inline-block' : 'none';
+  const matched = draft.action?.type === 'app' ? findMatchingApp(draft.action.target) : null;
+  const exe = matched?.exe || (draft.action?.target?.toLowerCase().endsWith('.exe') ? draft.action.target : '');
+  const extBtn = document.getElementById('edBtnExtract');
+  extBtn.style.display = exe ? 'inline-block' : 'none';
+  extBtn.dataset.exe = exe;
+}
+
+function resizeToPng96(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext('2d');
+      const s = Math.min(88 / img.width, 88 / img.height);
+      const w = Math.round(img.width * s), h = Math.round(img.height * s);
+      ctx.drawImage(img, Math.round((96 - w) / 2), Math.round((96 - h) / 2), w, h);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function onMobileUploadImg(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    draft.uploadImg = await resizeToPng96(rd.result);
+    delete draft.imgUrl; delete draft.rawImg;
+    buildModalIcons();
+    updateModalImgPreview();
+  };
+  rd.readAsDataURL(file);
+}
+
+async function extractPcAppIcon() {
+  const exe = document.getElementById('edBtnExtract').dataset.exe;
+  if (!exe) return;
+  const r = await fetch('/api/extract-icon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ exe }) });
+  const d = await r.json();
+  if (d.ok && d.dataUrl) {
+    draft.uploadImg = await resizeToPng96(d.dataUrl);
+    delete draft.imgUrl; delete draft.rawImg;
+    buildModalIcons();
+    updateModalImgPreview();
+  }
+}
+
+function clearModalImg() {
+  delete draft.uploadImg; delete draft.imgUrl; delete draft.rawImg;
+  buildModalIcons();
+  updateModalImgPreview();
+}
+
+async function onModalTypeChange() {
+  const t = document.getElementById('edType').value;
+  if (t === 'app') { draft.action = { type: 'app', target: '' }; await ensurePcAppsLoaded(); }
+  else if (t === 'url') draft.action = { type: 'url', target: 'https://tmeelab.com' };
+  else if (t === 'hotkey') draft.action = { type: 'hotkey', keys: ['LWIN','LSHIFT','S'] };
+  else if (t === 'system') draft.action = { type: 'system', cmd: 'lock' };
+  else if (t === 'audio') draft.action = { type: 'audio', cmd: 'toggle_mute' };
+  renderModalActionFields();
+  updateModalImgPreview();
+}
+
+function renderAppOpts(curTarget) {
+  const q = appFilter.trim().toLowerCase();
+  const all = [...QUICK_APPS, ...(pcApps || [])];
+  const list = q ? all.filter(a => a.name.toLowerCase().includes(q)) : all;
+  return `<option value="">-- Chọn ứng dụng trên PC (${list.length}) --</option>` +
+    list.map(a => `<option value="${esc(a.target)}" data-name="${esc(a.name)}" ${curTarget && curTarget.toLowerCase()===a.target.toLowerCase()?'selected':''}>${esc(a.name)}</option>`).join('');
+}
+
+function renderModalActionFields() {
+  const box = document.getElementById('edActionBox');
+  const act = draft.action || { type: 'app', target: '' };
+  if (act.type === 'app') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Tìm ứng dụng cài sẵn trên PC</label>
+        <input type="text" value="${esc(appFilter)}" placeholder="Gõ tên app (vd: Chrome, ChatGPT, Bambu, VS Code...)" oninput="appFilter=this.value;document.getElementById('edAppSel').innerHTML=renderAppOpts(draft.action.target)">
+      </div>
+      <div class="field">
+        <select id="edAppSel" onchange="onPickPcApp(this)">${renderAppOpts(act.target||'')}</select>
+      </div>
+      <div class="field">
+        <label>Đường dẫn / Lệnh mở app</label>
+        <input id="edActTarget" type="text" value="${esc(act.target||'')}" oninput="draft.action.target=this.value.trim();updateModalImgPreview()">
+      </div>`;
+  } else if (act.type === 'url') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Chọn nhanh trang web</label>
+        <select onchange="if(this.value){document.getElementById('edActTarget').value=this.value;draft.action.target=this.value;}">
+          <option value="">-- Chọn mẫu --</option>
+          ${URL_PRESETS.map(([v,l]) => `<option value="${v}" ${act.target===v?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Địa chỉ URL</label>
+        <input id="edActTarget" type="text" value="${esc(act.target||'')}" placeholder="https://..." oninput="draft.action.target=this.value.trim()">
+      </div>`;
+  } else if (act.type === 'hotkey') {
+    const k = (act.keys || []).join(',');
+    box.innerHTML = `
+      <div class="field">
+        <label>Chọn nhanh phím tắt</label>
+        <select onchange="if(this.value){document.getElementById('edActKeys').value=this.value;draft.action.keys=this.value.split(',');}">
+          <option value="">-- Chọn phím tắt --</option>
+          ${HOTKEY_PRESETS.map(([v,l]) => `<option value="${v}" ${k===v?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Tổ hợp phím (ngăn bằng dấu phẩy)</label>
+        <input id="edActKeys" type="text" value="${esc(k)}" oninput="draft.action.keys=this.value.split(',').map(s=>s.trim()).filter(Boolean)">
+      </div>`;
+  } else if (act.type === 'system') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Lệnh hệ thống PC</label>
+        <select onchange="draft.action.cmd=this.value">
+          <option value="lock" ${act.cmd==='lock'?'selected':''}>Khóa màn hình (Lock PC)</option>
+          <option value="sleep" ${act.cmd==='sleep'?'selected':''}>Ngủ (Sleep)</option>
+          <option value="shutdown" ${act.cmd==='shutdown'?'selected':''}>Tắt máy (Shutdown 3s)</option>
+          <option value="restart" ${act.cmd==='restart'?'selected':''}>Khởi động lại (Restart)</option>
+        </select>
+      </div>`;
+  } else if (act.type === 'audio') {
+    box.innerHTML = `
+      <div class="field">
+        <label>Điều khiển âm thanh</label>
+        <select onchange="draft.action.cmd=this.value">
+          <option value="toggle_mute" ${act.cmd==='toggle_mute'?'selected':''}>Tắt / Bật tiếng loa</option>
+          <option value="toggle_mic" ${act.cmd==='toggle_mic'?'selected':''}>Tắt / Bật Microphone</option>
+        </select>
+      </div>`;
+  }
+}
+
+function onPickPcApp(sel) {
+  if (!sel.value) return;
+  const opt = sel.options[sel.selectedIndex];
+  draft.action.target = sel.value;
+  document.getElementById('edActTarget').value = sel.value;
+  const curLbl = document.getElementById('edLabel').value.trim();
+  if (!curLbl || curLbl === 'Nút mới') {
+    const nm = (opt.dataset.name || '').slice(0, 18);
+    document.getElementById('edLabel').value = nm;
+    draft.label = nm;
+  }
+  updateModalImgPreview();
+}
+
+async function saveEditingBtn() {
+  draft.label = document.getElementById('edLabel').value.trim() || 'Nút';
+  draft.confirm = document.getElementById('edConfirm').checked;
+  if (editIdx >= 0) tabs[curTab].buttons[editIdx] = draft;
+  else tabs[curTab].buttons.push(draft);
+  closeBtnModal();
+  renderGrid();
+  await saveMobileToServer();
+  showToast('Đã lưu nút!');
+}
+
+async function deleteEditingBtn() {
+  if (editIdx >= 0) tabs[curTab].buttons.splice(editIdx, 1);
+  closeBtnModal();
+  renderGrid();
+  await saveMobileToServer();
+  showToast('Đã xóa nút');
+}
+
+// ============================================================================
+// Server Sync & Volume Controls
+// ============================================================================
+async function saveMobileToServer() {
+  try {
+    const r = await fetch('/api/mobile/layout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tabs, uiPrefs })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      tabs = d.tabs;
+      uiPrefs = d.uiPrefs;
+      mobileVer = d.version;
+      renderGrid();
+    }
+  } catch {}
+}
+
+function updateAudioUI() {
+  if (!draggingVol) document.getElementById('volSlider').value = telemetry.volume;
+  document.getElementById('volPct').textContent = telemetry.muted ? 'MUTE' : (telemetry.volume + '%');
+  const mb = document.getElementById('muteBtn');
+  mb.textContent = telemetry.muted ? '🔇' : '🔊';
+  mb.classList.toggle('muted', !!telemetry.muted);
+}
+
+async function toggleMute() {
+  buzz(15);
+  try {
+    const r = await fetch('/api/action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'media_mute', source: 'MOBILE' })
+    });
+    const d = await r.json();
+    if (d.toast) showToast(d.toast);
+    if (typeof d.volume === 'number') {
+      telemetry.volume = d.volume; telemetry.muted = !!d.muted; telemetry.micMuted = !!d.micMuted;
+      updateAudioUI(); renderGrid();
+    }
+  } catch {}
+}
+
+const volSlider = document.getElementById('volSlider');
+volSlider.addEventListener('pointerdown', () => { draggingVol = true; });
+volSlider.addEventListener('pointerup', () => { draggingVol = false; sendVolume(Number(volSlider.value)); });
+volSlider.addEventListener('input', () => {
+  const v = Number(volSlider.value);
+  document.getElementById('volPct').textContent = v + '%';
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => sendVolume(v), 75);
+});
+
+async function sendVolume(v) {
+  try {
+    await fetch('/api/action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'vol_set', value: v, source: 'MOBILE' })
+    });
+  } catch {}
+}
+
+async function loadMobileLayout() {
+  const r = await fetch('/api/mobile/layout');
+  const d = await r.json();
+  tabs = d.tabs || [];
+  uiPrefs = d.uiPrefs || {};
+  mobileVer = d.version || 1;
+  applyPrefsUI();
+  renderTabs();
+  renderGrid();
+}
+
+async function pollState() {
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' });
+    const d = await r.json();
+    failCount = 0;
+    document.getElementById('offlineOverlay').classList.remove('show');
+
+    const toggleChanged = (telemetry.muted !== !!d.muted || telemetry.micMuted !== !!d.micMuted);
+    telemetry.time = d.time || '--:--';
+    telemetry.cpu = d.cpu ?? 0;
+    telemetry.ram = d.ram ?? 0;
+    telemetry.volume = d.volume ?? 55;
+    telemetry.muted = !!d.muted;
+    telemetry.micMuted = !!d.micMuted;
+
+    renderStatusBar();
+    updateAudioUI();
+    if (toggleChanged && !editMode) renderGrid();
+    if (typeof d.mobileVer === 'number' && d.mobileVer !== mobileVer && !editMode && !draft) {
+      await loadMobileLayout();
+    }
+  } catch {
+    failCount++;
+    if (failCount >= 2) document.getElementById('offlineOverlay').classList.add('show');
+  }
+}
+
+loadMobileLayout().then(pollState).catch(() => document.getElementById('offlineOverlay').classList.add('show'));
+setInterval(pollState, 1300);
+</script>
+</body>
+</html>

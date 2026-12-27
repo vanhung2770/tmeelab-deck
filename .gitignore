@@ -1,0 +1,16 @@
+# Personal user configurations & uploaded icons (auto-created on first run)
+companion/config.json
+companion/mobile_config.json
+companion/icons/*.png
+
+# Intermediate mascot conversion artifacts
+companion/brand/mascot_84.png
+companion/brand/mascot_84.jpg
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+build/
