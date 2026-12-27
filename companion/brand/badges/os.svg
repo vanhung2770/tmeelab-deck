@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="28" role="img" aria-label="OS: WIN · MAC · LINUX">
+  <clipPath id="r"><rect width="184" height="28" rx="4" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="38" height="28" fill="#334155"/>
+    <rect x="38" width="146" height="28" fill="#6366F1"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700">
+    <text x="19" y="18" letter-spacing="0.5">OS</text>
+    <text x="111" y="18" letter-spacing="0.4">WIN · MAC · LINUX</text>
+  </g>
+</svg>

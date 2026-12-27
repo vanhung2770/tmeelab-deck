@@ -1,5 +1,5 @@
 // Compact, zero-dependency QR Code generator (Byte mode, ECC Level L, Versions 1..6)
-// Renders crisp SVG for LAN URLs like http://192.168.45.59:8765/mobile
+// Renders crisp SVG for LAN URLs like http://192.168.1.100:8765/mobile
 (function (global) {
   const EXP = new Uint8Array(512);
   const LOG = new Uint8Array(256);

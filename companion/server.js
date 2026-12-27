@@ -5,6 +5,8 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
+const IS_WIN = process.platform === 'win32';
+const unixHelper = IS_WIN ? null : require('./platform_helper');
 
 const DIR = __dirname;
 const CONFIG_PATH = path.join(DIR, 'config.json');
@@ -269,6 +271,16 @@ function scanInstalledApps(force = false) {
   if (!force && cachedApps) return Promise.resolve(cachedApps);
   if (scanningApps) return scanningApps;
 
+  if (!IS_WIN) {
+    scanningApps = unixHelper.scanApps().then((apps) => {
+      scanningApps = null;
+      cachedApps = apps || [];
+      addLog('APPS', `Đã quét thấy ${cachedApps.length} ứng dụng cài sẵn trên máy (${process.platform})`);
+      return cachedApps;
+    }).catch(() => { scanningApps = null; return cachedApps || []; });
+    return scanningApps;
+  }
+
   scanningApps = new Promise((resolve) => {
     execFile('powershell.exe', [
       '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
@@ -293,6 +305,7 @@ function scanInstalledApps(force = false) {
 }
 
 function extractAppIcon(exePath) {
+  if (!IS_WIN) return unixHelper.extractIcon(exePath);
   return new Promise((resolve) => {
     if (!exePath) return resolve({ ok: false, error: 'Không có đường dẫn .exe' });
     execFile('powershell.exe', [
@@ -319,6 +332,11 @@ const winQueue = [];
 let winBusy = false;
 
 function startWinHelper() {
+  if (!IS_WIN) {
+    winReady = true;
+    addLog('OS', `Cross-platform helper sẵn sàng (${process.platform})`);
+    return;
+  }
   winHelper = spawn('powershell.exe', [
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', path.join(DIR, 'win_helper.ps1')
   ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -369,6 +387,7 @@ function pumpWinQueue() {
 }
 
 function callWin(payload) {
+  if (!IS_WIN) return unixHelper.callOs(payload);
   return new Promise((resolve) => {
     winQueue.push({ payload, resolve });
     pumpWinQueue();
@@ -466,11 +485,22 @@ async function pushLayoutToEspSerial() {
 }
 
 function startSerialBridge() {
-  serialProc = spawn('powershell.exe', [
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', path.join(DIR, 'serial_bridge.ps1'),
-    '-PortName', config.serialPort || 'AUTO',
-    '-BaudRate', '115200'
-  ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  if (IS_WIN) {
+    serialProc = spawn('powershell.exe', [
+      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', path.join(DIR, 'serial_bridge.ps1'),
+      '-PortName', config.serialPort || 'AUTO',
+      '-BaudRate', '115200'
+    ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  } else {
+    serialProc = spawn('python3', [
+      path.join(DIR, 'serial_bridge_unix.py'),
+      config.serialPort || 'AUTO',
+      '115200'
+    ], { stdio: ['pipe', 'pipe', 'pipe'] });
+    serialProc.on('error', () => {
+      addLog('USB', 'Không tìm thấy python3 cho cầu nối USB Serial (chế độ Wi-Fi & Mobile Deck vẫn chạy bình thường)');
+    });
+  }
 
   let buf = '';
   serialProc.stdout.on('data', (chunk) => {
