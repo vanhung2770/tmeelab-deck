@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="204" height="28" role="img" aria-label="MOBILE: PWA IOS &amp; ANDROID">
+  <clipPath id="r"><rect width="204" height="28" rx="4" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="68" height="28" fill="#334155"/>
+    <rect x="68" width="136" height="28" fill="#EC4899"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700">
+    <text x="34" y="18" letter-spacing="0.6">MOBILE</text>
+    <text x="136" y="18" letter-spacing="0.4">PWA iOS &amp; ANDROID</text>
+  </g>
+</svg>
