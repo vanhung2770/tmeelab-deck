@@ -5,10 +5,10 @@
   <p><em>Think · Make · Express · Everyday — Một dự án mã nguồn mở từ <a href="https://tmeelab.com">TMEElab</a></em></p>
 
   <p>
-    <img src="https://img.shields.io/badge/Hardware-ESP32--CYD%20(2.8%22)-0EA5E9?style=for-the-badge" alt="ESP32-CYD" />
-    <img src="https://img.shields.io/badge/Backend-Zero--Dependency%20Node.js-22C55E?style=for-the-badge" alt="Zero Dependency Node.js" />
-    <img src="https://img.shields.io/badge/Mobile-PWA%20(iOS%20%26%20Android)-F472B6?style=for-the-badge" alt="Mobile PWA" />
-    <img src="https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge" alt="MIT License" />
+    <img src="https://img.shields.io/static/v1?label=Hardware&message=ESP32-CYD+2.8in&color=0EA5E9&style=for-the-badge" alt="ESP32-CYD" />
+    <img src="https://img.shields.io/static/v1?label=Backend&message=Zero-Dep+Node.js&color=22C55E&style=for-the-badge" alt="Zero Dependency Node.js" />
+    <img src="https://img.shields.io/static/v1?label=Mobile&message=PWA+iOS+%26+Android&color=F472B6&style=for-the-badge" alt="Mobile PWA" />
+    <img src="https://img.shields.io/static/v1?label=License&message=MIT&color=64748B&style=for-the-badge" alt="MIT License" />
   </p>
 </div>
 
